@@ -68,7 +68,7 @@ check('public-installed-creator-revoke-all-command',creator_cycle)
 check('exact-tested-binary-hashes',lambda:ok(all(hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==h for path,h in EXPECTED_BINARIES.items())))
 
 def package_fixture():
- subprocess.run(['curl','-fsSL',BASE+'agent-sudo-1.0.5-linux-amd64.tar.gz','-o','/home/humanadmin/public-package.tar.gz'],check=True,timeout=60)
+ subprocess.run(['curl','-fsSL',BASE+'agent-sudo-1.0.6-linux-amd64.tar.gz','-o','/home/humanadmin/public-package.tar.gz'],check=True,timeout=60)
  assert hashlib.sha256(pathlib.Path('/home/humanadmin/public-package.tar.gz').read_bytes()).hexdigest()==EXPECTED_PACKAGE
 check('actual-public-package-hash-for-truncation-fixture',package_fixture)
 
@@ -109,7 +109,7 @@ def removed_option():
 check('old-installer-recipient-option-refused-before-modification',removed_option)
 
 def other_distribution():
- # 1.0.5 has no distribution pin: a non-Ubuntu os-release must pass the platform
+ # Since 1.0.5 there is no distribution pin: a non-Ubuntu os-release must pass the platform
  # checks. A failing curl stops the run before any download or sudo.
  p=pathlib.Path('/etc/os-release');saved=p.read_bytes();before=snapshot();folder=pathlib.Path('/root/osfake-bin');folder.mkdir(exist_ok=True)
  (folder/'curl').write_text('#!/bin/sh\nexit 22\n');(folder/'curl').chmod(0o755)
@@ -121,6 +121,30 @@ def other_distribution():
 check('non-ubuntu-os-release-passes-platform-checks',other_distribution)
 
 
+def real_update():
+ # Install the published 1.0.5 package with its own offline installer, then run
+ # 1.0.5's `agent-sudo update` on a terminal. It must fetch the live bootstrap,
+ # use normal sudo, install the exact tested binaries and invalidate old grants.
+ r=subprocess.run(['/usr/local/libexec/agent-sudo-helper','uninstall'],capture_output=True);assert r.returncode==0
+ old=pathlib.Path('/root/old-1.0.5');subprocess.run(['rm','-rf',str(old)],check=True);old.mkdir(mode=0o755)
+ archive=old/'package.tar.gz'
+ subprocess.run(['curl','-fsSL',BASE+'agent-sudo-1.0.5-linux-amd64.tar.gz','-o',str(archive)],check=True,timeout=60)
+ assert hashlib.sha256(archive.read_bytes()).hexdigest()=='82190a1a7094b8029dbf9e43e9491636a896ae98140d95314c32774c93227718'
+ subprocess.run(['tar','-xzf',str(archive),'-C',str(old)],check=True)
+ r=subprocess.run([str(old/'install.sh')],capture_output=True);assert r.returncode==0,r.stderr[-400:]
+ assert front(['--version']).stdout.strip()==b'agent-sudo 1.0.5'
+ t,i=grant('agent');assert t.startswith('v2.') and run(t).returncode==0
+ check_out=front(['update','--check'],'humanadmin').stdout
+ assert b'agent-sudo 1.0.6 is available (installed: 1.0.5)' in check_out,check_out
+ terminal('agent-sudo update',[(b'password for',b'VmOnly-TestPassword-9274')])
+ assert front(['--version']).stdout.strip()==b'agent-sudo 1.0.6'
+ assert all(hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==h for path,h in EXPECTED_BINARIES.items())
+ assert run(t).returncode!=0
+ assert front(['update'],'humanadmin').stdout.strip()==b'agent-sudo 1.0.6 is up to date.'
+ subprocess.run(['rm','-rf',str(old)],check=True)
+check('real-agent-sudo-update-from-1.0.5-to-public-1.0.6',real_update)
+check('updated-install-grant-run-status-revoke',lambda:cycle('other'))
+
 def cleanup():
  r=subprocess.run(['/usr/local/libexec/agent-sudo-helper','uninstall'],capture_output=True);assert r.returncode==0 and not pathlib.Path('/usr/local/bin/agent-sudo').exists()
 check('clean-removal-after-public-install',cleanup)
@@ -128,7 +152,7 @@ pathlib.Path('/root/public-results.json').write_text(json.dumps({'checks':RESULT
 '''
 def one(name):
  result=LAB/(name+'-public-results.json');result.unlink(missing_ok=True)
- code='EXPECTED_PACKAGE='+repr(hashlib.sha256((ROOT/'artifacts/agent-sudo-1.0.5-linux-amd64.tar.gz').read_bytes()).hexdigest())+'\nEXPECTED_BINARIES='+repr({'/usr/local/bin/agent-sudo':hashlib.sha256((ROOT/'target/x86_64-unknown-linux-musl/release/agent-sudo').read_bytes()).hexdigest(),'/usr/local/libexec/agent-sudo-helper':hashlib.sha256((ROOT/'target/x86_64-unknown-linux-musl/release/agent-sudo-helper').read_bytes()).hexdigest()})+'\nEXPECTED_BOOTSTRAP='+repr(hashlib.sha256((ROOT/'website/install.sh').read_bytes()).hexdigest())+'\nCOMMAND='+repr((ROOT/'website/install-command.txt').read_text().strip())+'\n'+GUEST
+ code='EXPECTED_PACKAGE='+repr(hashlib.sha256((ROOT/'artifacts/agent-sudo-1.0.6-linux-amd64.tar.gz').read_bytes()).hexdigest())+'\nEXPECTED_BINARIES='+repr({'/usr/local/bin/agent-sudo':hashlib.sha256((ROOT/'target/x86_64-unknown-linux-musl/release/agent-sudo').read_bytes()).hexdigest(),'/usr/local/libexec/agent-sudo-helper':hashlib.sha256((ROOT/'target/x86_64-unknown-linux-musl/release/agent-sudo-helper').read_bytes()).hexdigest()})+'\nEXPECTED_BOOTSTRAP='+repr(hashlib.sha256((ROOT/'website/install.sh').read_bytes()).hexdigest())+'\nCOMMAND='+repr((ROOT/'website/install-command.txt').read_text().strip())+'\n'+GUEST
  src=LAB/(name+'-public-test.py');src.write_text(code)
  for local,remote in [(src,'/root/public-test.py'),(ROOT/'tests/vm/guest.py','/root/guest.py')]:
   subprocess.run(['scp','-q','-i',str(LAB/'key'),'-P',str(PEERS[name]),'-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile='+str(LAB/'known_hosts'),str(local),'root@127.0.0.1:'+remote],check=True)

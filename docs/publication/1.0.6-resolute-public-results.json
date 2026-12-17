@@ -1,0 +1,36 @@
+{
+  "checks": [
+    "actual-public-bootstrap-hash",
+    "exact-public-pipe-command-normal-sudo-no-recipient-prompt",
+    "machine-wide-schema-no-recipient-list",
+    "public-installed-grant-run-status-revoke",
+    "exact-public-command-reinstallation-with-sudo",
+    "reinstalled-new-recipient-grant-run-revoke",
+    "public-installed-creator-revoke-all-command",
+    "exact-tested-binary-hashes",
+    "actual-public-package-hash-for-truncation-fixture",
+    "every-truncated-bootstrap-prefix-blocked-with-positive-control",
+    "injected-bootstrap-download-failure-preserves-install-before-sudo",
+    "injected-bootstrap-truncated-failure-preserves-install-before-sudo",
+    "injected-download-failure-preserves-install-before-sudo",
+    "injected-package-truncated-failure-preserves-install-before-sudo",
+    "injected-checksum-failure-preserves-install-before-sudo",
+    "injected-platform-failure-preserves-install-before-sudo",
+    "old-installer-recipient-option-refused-before-modification",
+    "non-ubuntu-os-release-passes-platform-checks",
+    "real-agent-sudo-update-from-1.0.5-to-public-1.0.6",
+    "updated-install-grant-run-status-revoke",
+    "clean-removal-after-public-install"
+  ],
+  "count": 21,
+  "bootstrap_sha256": "4fad6b8231916f1ee767e88304b03a20a0f207b157cd074dd32cdae4d34c98a7",
+  "binary_hashes": {
+    "/usr/local/bin/agent-sudo": "95b0ca6bd3c25fb46808b5a4b1b78e1167641dded727ea3aa12f0ad500c9c98e",
+    "/usr/local/libexec/agent-sudo-helper": "a9f8e9a9f322acfa424c817877128254c3b3b159eff3dba89f09c67669bcdde4"
+  },
+  "package_sha256": "e11f2468ec9af7b2d3191dab4d08a70c9c2c4df4ad2a9166307c19807bd6e7bd",
+  "command": "curl -fsSL https://tools.simplehelp.io/agent-sudo/install.sh | sh",
+  "truncated_prefixes": 2295,
+  "os": "PRETTY_NAME=\"Ubuntu 26.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nVERSION=\"26.04.1 LTS (Resolute Raccoon)\"\nVERSION_CODENAME=resolute\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=resolute\nLOGO=ubuntu-logo\n",
+  "sudo_version": "sudo-rs 0.2.13-0ubuntu1.3"
+}

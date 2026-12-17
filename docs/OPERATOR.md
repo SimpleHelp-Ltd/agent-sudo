@@ -15,8 +15,8 @@ agent-sudo runs on Linux amd64 with systemd, using traditional sudo or sudo-rs. 
 Use only the offline versioned package from a trusted build. Verify its archive checksum through a trusted channel; a checksum delivered with untrusted code is not a signature. Start in disposable VMs and keep an independent administrator session open.
 
 ```sh
-sha256sum -c agent-sudo-1.0.5-linux-amd64.tar.gz.sha256
-tar -xzf agent-sudo-1.0.5-linux-amd64.tar.gz
+sha256sum -c agent-sudo-1.0.6-linux-amd64.tar.gz.sha256
+tar -xzf agent-sudo-1.0.6-linux-amd64.tar.gz
 sudo ./install.sh
 ```
 

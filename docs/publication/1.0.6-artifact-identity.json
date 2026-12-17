@@ -1,0 +1,31 @@
+{
+ "version": "1.0.6",
+ "source_commit": "c3c5ce6549e648468650fafab303451591a439e6",
+ "source_paths": [
+  "Cargo.toml",
+  "Cargo.lock",
+  "LICENSE",
+  "NOTICE",
+  "THIRD_PARTY_NOTICES.txt",
+  "README.md",
+  "CHANGELOG.md",
+  "install.sh",
+  "uninstall.sh",
+  "src",
+  "tests",
+  "scripts",
+  "docs/BUILD.md",
+  "docs/DESIGN.md",
+  "docs/OPERATOR.md",
+  "docs/SECURITY_REVIEW.md",
+  "docs/VALIDATION.md"
+ ],
+ "binary_hashes": {
+  "agent-sudo": "95b0ca6bd3c25fb46808b5a4b1b78e1167641dded727ea3aa12f0ad500c9c98e",
+  "agent-sudo-helper": "a9f8e9a9f322acfa424c817877128254c3b3b159eff3dba89f09c67669bcdde4"
+ },
+ "package_sha256": "e11f2468ec9af7b2d3191dab4d08a70c9c2c4df4ad2a9166307c19807bd6e7bd",
+ "source_sha256": "2a72e15b7f3abe8b3900099f5945680d58d728e1e777d5ddc5391607168c9931",
+ "source_archive_method": "git archive --format=tar.gz <commit> <source_paths>",
+ "bootstrap_sha256": "4fad6b8231916f1ee767e88304b03a20a0f207b157cd074dd32cdae4d34c98a7"
+}

@@ -4,7 +4,7 @@
 
 A local Linux tool for a human administrator to delegate **temporary arbitrary root commands** to an authorized account, without sharing an administrator password.
 
-**Current release: 1.0.5**, licensed under Apache 2.0. Its installed binaries are validated in disposable Ubuntu, Debian and Fedora VMs. Earlier releases, including 1.0.3, retain their original MIT licence.
+**Current release: 1.0.6**, licensed under Apache 2.0. Its installed binaries are validated in disposable Ubuntu, Debian and Fedora VMs. Earlier releases, including 1.0.3, retain their original MIT licence.
 
 ```sh
 curl -fsSL https://tools.simplehelp.io/agent-sudo/install.sh | sh

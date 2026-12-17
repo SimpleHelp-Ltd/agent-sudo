@@ -1,0 +1,298 @@
+{
+ "binary_hashes": {
+  "agent-sudo": "95b0ca6bd3c25fb46808b5a4b1b78e1167641dded727ea3aa12f0ad500c9c98e",
+  "agent-sudo-helper": "a9f8e9a9f322acfa424c817877128254c3b3b159eff3dba89f09c67669bcdde4"
+ },
+ "suites": {
+  "noble": {
+   "core": {
+    "pass": 66,
+    "fail": 0
+   },
+   "revoke_created": {
+    "pass": 11,
+    "fail": 0
+   },
+   "extended": {
+    "pass": 21,
+    "fail": 0
+   },
+   "dynamic": {
+    "pass": 15,
+    "fail": 0
+   },
+   "lifecycle": {
+    "pass": 2,
+    "fail": 0
+   }
+  },
+  "resolute": {
+   "core": {
+    "pass": 66,
+    "fail": 0
+   },
+   "revoke_created": {
+    "pass": 11,
+    "fail": 0
+   },
+   "extended": {
+    "pass": 21,
+    "fail": 0
+   },
+   "dynamic": {
+    "pass": 15,
+    "fail": 0
+   },
+   "lifecycle": {
+    "pass": 2,
+    "fail": 0
+   }
+  },
+  "trixie": {
+   "core": {
+    "pass": 66,
+    "fail": 0
+   },
+   "revoke_created": {
+    "pass": 11,
+    "fail": 0
+   },
+   "extended": {
+    "pass": 21,
+    "fail": 0
+   },
+   "dynamic": {
+    "pass": 12,
+    "fail": 0
+   },
+   "lifecycle": {
+    "pass": 2,
+    "fail": 0
+   }
+  },
+  "fedora": {
+   "core": {
+    "pass": 66,
+    "fail": 0
+   },
+   "revoke_created": {
+    "pass": 11,
+    "fail": 0
+   },
+   "extended": {
+    "pass": 21,
+    "fail": 0
+   },
+   "dynamic": {
+    "pass": 12,
+    "fail": 0
+   },
+   "lifecycle": {
+    "pass": 2,
+    "fail": 0
+   }
+  }
+ },
+ "reboot_ssh": [
+  {
+   "vm": "noble",
+   "check": "real-SSH-new-session-secret-via-stdin-no-argv-env-file",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "new-SSH-session-still-requires-token",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "real-SSH-new-session-secret-via-stdin-no-argv-env-file",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "new-SSH-session-still-requires-token",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "live-process-argv-env-history-journal-secret-scan",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "live-process-argv-env-history-journal-secret-scan",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "real-reboot-volatile-grants-lost-timer-independent",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "preboot-record-restored-still-denied-actual-boot-binding",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "real-reboot-volatile-grants-lost-timer-independent",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "real-SSH-new-session-secret-via-stdin-no-argv-env-file",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "new-SSH-session-still-requires-token",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "preboot-record-restored-still-denied-actual-boot-binding",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "real-SSH-new-session-secret-via-stdin-no-argv-env-file",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "new-SSH-session-still-requires-token",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "live-process-argv-env-history-journal-secret-scan",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "live-process-argv-env-history-journal-secret-scan",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "real-reboot-volatile-grants-lost-timer-independent",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "preboot-record-restored-still-denied-actual-boot-binding",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "real-reboot-volatile-grants-lost-timer-independent",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "preboot-record-restored-still-denied-actual-boot-binding",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "actual-cross-host-token-denied",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "actual-cross-host-token-denied",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "actual-cross-host-token-denied",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "actual-cross-host-token-denied",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "uninstall-serializes-pending-admission",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "uninstall-removes-managed-files-state-timer",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "uninstall-preserves-unrelated-sudo-and-ops-script",
+   "pass": true
+  },
+  {
+   "vm": "noble",
+   "check": "uninstall-retains-disabled-stable-lock-tombstone",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "uninstall-serializes-pending-admission",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "uninstall-removes-managed-files-state-timer",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "uninstall-preserves-unrelated-sudo-and-ops-script",
+   "pass": true
+  },
+  {
+   "vm": "resolute",
+   "check": "uninstall-retains-disabled-stable-lock-tombstone",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "uninstall-serializes-pending-admission",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "uninstall-removes-managed-files-state-timer",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "uninstall-preserves-unrelated-sudo-and-ops-script",
+   "pass": true
+  },
+  {
+   "vm": "trixie",
+   "check": "uninstall-retains-disabled-stable-lock-tombstone",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "uninstall-serializes-pending-admission",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "uninstall-removes-managed-files-state-timer",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "uninstall-preserves-unrelated-sudo-and-ops-script",
+   "pass": true
+  },
+  {
+   "vm": "fedora",
+   "check": "uninstall-retains-disabled-stable-lock-tombstone",
+   "pass": true
+  }
+ ]
+}

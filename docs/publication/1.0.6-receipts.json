@@ -1,0 +1,234 @@
+[
+ {
+  "service_request_id": "13d82bbd-83d6-4a34-82af-d58cb6f5e989",
+  "path": "agent-sudo/agent-sudo-1.0.6-linux-amd64.tar.gz",
+  "operation": "publish",
+  "source": "source_url",
+  "source_url": "https://files.catbox.moe/6oynzw.gz",
+  "expected_previous_sha256": null,
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 777520,
+   "checks": [
+    "Authenticated caller, schema, exact-one-source and safe relative path validated",
+    "Submitted public-release relay fetched anonymously over verified TLS using a pinned public address, no redirects/proxies/credentials, bounded to 100 MiB; archive not unpacked or executed",
+    "Exact source SHA-256 and byte count verified before public mutation; submitted data was not executed",
+    "Local and remote publication locks held; remote containment, ownership, path absence and transfer checksum verified",
+    "Exact anonymous HTTPS URL returned 200, attachment header and matching full SHA-256/size with certificate verification",
+    "Parent directory returned 404 with no listing; landing page and robots content unchanged",
+    "SH live returned 200 and anonymous staging returned 401; Caddy hashes and SH release pointers/deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256"
+   ],
+   "is_current": true,
+   "message": "Published the agent-sudo 1.0.6 linux-amd64 archive and checked the public download. Only this one file was added. install.sh, the checksum files, the landing page and older releases were not changed.",
+   "next_steps": [
+    "Publish the matching 1.0.6 companion files, such as the source archive, the .sha256 file, SHA256SUMS and the validation documents, under new request IDs if they are part of this release.",
+    "Update install.sh and agent-sudo.html with operation update and expected_previous_sha256 if installs should default to 1.0.6. This request did not change them."
+   ],
+   "path": "agent-sudo/agent-sudo-1.0.6-linux-amd64.tar.gz",
+   "receipt_reference": "services/receipts/tools_publish/bad92c70997e8a9609fd38d1c09fc0325e42f7aa004a8d9284fd41f807f2e5d0",
+   "request_id": "release-agent-sudo_agent-sudo-1.0.6-linux-amd64.tar.gz-4bbd342f-4c59-4577-864e-013a10106ac2",
+   "sha256": "e11f2468ec9af7b2d3191dab4d08a70c9c2c4df4ad2a9166307c19807bd6e7bd",
+   "status": "published",
+   "url": "https://tools.simplehelp.io/agent-sudo/agent-sudo-1.0.6-linux-amd64.tar.gz"
+  }
+ },
+ {
+  "service_request_id": "8204dcc1-7852-4142-9857-963c86c4f038",
+  "path": "agent-sudo/agent-sudo-1.0.6-linux-amd64.tar.gz.sha256",
+  "operation": "publish",
+  "source": "content_text",
+  "source_url": null,
+  "expected_previous_sha256": null,
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 102,
+   "checks": [
+    "Authenticated caller, schema, exact-one-source and safe relative path validated",
+    "Inline public release document or checksum bytes decoded exactly; content reviewed for private data",
+    "Exact source SHA-256 and byte count verified before public mutation; submitted data was not executed",
+    "Local and remote publication locks held; remote containment, ownership, path absence and transfer checksum verified",
+    "Exact anonymous HTTPS URL returned 200, attachment header and matching full SHA-256/size with certificate verification",
+    "Parent directory returned 404 with no listing; landing page and robots content unchanged",
+    "SH live returned 200 and anonymous staging returned 401; Caddy hashes and SH release pointers/deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256"
+   ],
+   "is_current": true,
+   "message": "Published the exact release file and verified its public download.",
+   "next_steps": [],
+   "path": "agent-sudo/agent-sudo-1.0.6-linux-amd64.tar.gz.sha256",
+   "receipt_reference": "services/receipts/tools_publish/0955c0b93b464cf9ee9a1f0bb117a3bf781855920872e72f66982129d6ee792b",
+   "request_id": "release-agent-sudo_agent-sudo-1.0.6-linux-amd64.tar.gz.sha256-c965b4f5-932e-40e2-930e-bfe094eb05be",
+   "sha256": "a9e46fcad28308bb943bdb6999573455a435920d32c09d26363188eebc3bb0d8",
+   "status": "published",
+   "url": "https://tools.simplehelp.io/agent-sudo/agent-sudo-1.0.6-linux-amd64.tar.gz.sha256"
+  }
+ },
+ {
+  "service_request_id": "b699e446-de59-4821-87f4-c9a6ad9c9415",
+  "path": "agent-sudo/agent-sudo-1.0.6-source.tar.gz",
+  "operation": "publish",
+  "source": "source_url",
+  "source_url": "https://files.catbox.moe/pzzgtq.gz",
+  "expected_previous_sha256": null,
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 102648,
+   "checks": [
+    "Authenticated caller, schema, exact-one-source and safe relative path validated",
+    "Submitted public-release relay fetched anonymously over verified TLS using a pinned public address, no redirects/proxies/credentials, bounded to 100 MiB; archive not unpacked or executed",
+    "Exact source SHA-256 and byte count verified before public mutation; submitted data was not executed",
+    "Local and remote publication locks held; remote containment, ownership, path absence and transfer checksum verified",
+    "Exact anonymous HTTPS URL returned 200, attachment header and matching full SHA-256/size with certificate verification",
+    "Parent directory returned 404 with no listing; landing page and robots content unchanged",
+    "SH live returned 200 and anonymous staging returned 401; Caddy hashes and SH release pointers/deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256"
+   ],
+   "is_current": true,
+   "message": "Published the exact release file and verified its public download.",
+   "next_steps": [],
+   "path": "agent-sudo/agent-sudo-1.0.6-source.tar.gz",
+   "receipt_reference": "services/receipts/tools_publish/840c95477c2cf7b9d07165f8dffe4e816b25b9b4b8d8fe0c9140065bc358b88b",
+   "request_id": "release-agent-sudo_agent-sudo-1.0.6-source.tar.gz-a33e1c40-9752-4841-a4d7-45f32c2d363a",
+   "sha256": "2a72e15b7f3abe8b3900099f5945680d58d728e1e777d5ddc5391607168c9931",
+   "status": "published",
+   "url": "https://tools.simplehelp.io/agent-sudo/agent-sudo-1.0.6-source.tar.gz"
+  }
+ },
+ {
+  "service_request_id": "8d9a487b-d649-4c1f-a036-3ad55fb53a53",
+  "path": "agent-sudo/1.0.6-VALIDATION.md",
+  "operation": "publish",
+  "source": "content_text",
+  "source_url": null,
+  "expected_previous_sha256": null,
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 5500,
+   "checks": [
+    "Authenticated caller, schema, exact-one-source and safe relative path validated",
+    "Inline public release document or checksum bytes decoded exactly; content reviewed for private data",
+    "Exact source SHA-256 and byte count verified before public mutation; submitted data was not executed",
+    "Local and remote publication locks held; remote containment, ownership, path absence and transfer checksum verified",
+    "Exact anonymous HTTPS URL returned 200, attachment header and matching full SHA-256/size with certificate verification",
+    "Parent directory returned 404 with no listing; landing page and robots content unchanged",
+    "SH live returned 200 and anonymous staging returned 401; Caddy hashes and SH release pointers/deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256"
+   ],
+   "is_current": true,
+   "message": "Published the exact release file and verified its public download.",
+   "next_steps": [],
+   "path": "agent-sudo/1.0.6-VALIDATION.md",
+   "receipt_reference": "services/receipts/tools_publish/bd7007d9bfe1b847cc8c2e725c1c3f00743da1f9edd72ead4b1f90c362b84bfe",
+   "request_id": "release-agent-sudo_1.0.6-VALIDATION.md-1f5f3aac-d4d9-47ac-83e7-ab5696c53223",
+   "sha256": "3390c2617891f667ac9b46d579ab1e2bb73949abb9c3057fd61af18a03f60f66",
+   "status": "published",
+   "url": "https://tools.simplehelp.io/agent-sudo/1.0.6-VALIDATION.md"
+  }
+ },
+ {
+  "service_request_id": "41b1b135-e284-4bb3-b8fa-5d596ab185b9",
+  "path": "agent-sudo/1.0.6-OPERATOR.md",
+  "operation": "publish",
+  "source": "content_text",
+  "source_url": null,
+  "expected_previous_sha256": null,
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 14561,
+   "checks": [
+    "Authenticated caller, schema, exact-one-source and safe relative path validated",
+    "Inline public release document or checksum bytes decoded exactly; content reviewed for private data",
+    "Exact source SHA-256 and byte count verified before public mutation; submitted data was not executed",
+    "Local and remote publication locks held; remote containment, ownership, path absence and transfer checksum verified",
+    "Exact anonymous HTTPS URL returned 200, attachment header and matching full SHA-256/size with certificate verification",
+    "Parent directory returned 404 with no listing; landing page and robots content unchanged",
+    "SH live returned 200 and anonymous staging returned 401; Caddy hashes and SH release pointers/deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256"
+   ],
+   "is_current": true,
+   "message": "Published the exact release file and verified its public download.",
+   "next_steps": [],
+   "path": "agent-sudo/1.0.6-OPERATOR.md",
+   "receipt_reference": "services/receipts/tools_publish/ac6fe254525f6abf1bf31186f5d29930b1c362222ac8dd3882c5545b120782e9",
+   "request_id": "release-agent-sudo_1.0.6-OPERATOR.md-d80d9a6f-f94b-4cec-a461-12a80d01f59b",
+   "sha256": "c2b3fba352be42925bd0507231d2d07bc81b12da3fb29c95d9925696f57f156f",
+   "status": "published",
+   "url": "https://tools.simplehelp.io/agent-sudo/1.0.6-OPERATOR.md"
+  }
+ },
+ {
+  "service_request_id": "22218d63-52dc-4f44-aafd-91a838b98e66",
+  "path": "agent-sudo/1.0.6-SHA256SUMS",
+  "operation": "publish",
+  "source": "content_text",
+  "source_url": null,
+  "expected_previous_sha256": null,
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 478,
+   "checks": [
+    "Authenticated caller, schema, exact-one-source and safe relative path validated",
+    "Inline public release document or checksum bytes decoded exactly; content reviewed for private data",
+    "Exact source SHA-256 and byte count verified before public mutation; submitted data was not executed",
+    "Local and remote publication locks held; remote containment, ownership, path absence and transfer checksum verified",
+    "Exact anonymous HTTPS URL returned 200, attachment header and matching full SHA-256/size with certificate verification",
+    "Parent directory returned 404 with no listing; landing page and robots content unchanged",
+    "SH live returned 200 and anonymous staging returned 401; Caddy hashes and SH release pointers/deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256"
+   ],
+   "is_current": true,
+   "message": "Published the exact release file and verified its public download.",
+   "next_steps": [],
+   "path": "agent-sudo/1.0.6-SHA256SUMS",
+   "receipt_reference": "services/receipts/tools_publish/a4224731cb77345fa0a88a5503b838a6723cdb7b403af670ce721e935cf52ced",
+   "request_id": "release-agent-sudo_1.0.6-SHA256SUMS-d481dd6a-a764-4fa4-b4c5-52c31195fb45",
+   "sha256": "2873a102561e7f93752a757241e0c5b60a71525a6e4be8f1ade4137b1184013d",
+   "status": "published",
+   "url": "https://tools.simplehelp.io/agent-sudo/1.0.6-SHA256SUMS"
+  }
+ },
+ {
+  "service_request_id": "ed024129-bdd4-47dc-a6b4-b0fadd1feb9e",
+  "path": "agent-sudo/install.sh",
+  "operation": "update",
+  "source": "content_text",
+  "source_url": null,
+  "expected_previous_sha256": "e3b2739f913886ddc4eff21956ee1346e872879428d3f6aa95dea33c353de5e9",
+  "service_status": "succeeded",
+  "error": null,
+  "result": {
+   "bytes": 2295,
+   "checks": [
+    "Checked the authenticated caller, the input schema, that exactly one source was given, and that the path is safe and relative",
+    "Inline UTF-8 text encoded exactly, with matching SHA-256 and size; installer reviewed and contains no credentials or private data; never run",
+    "Held the local and remote publishing locks. Checked remote containment and ownership, the expected previous checksum, the private rollback backup and the transfer checksum",
+    "The exact public URL returned 200 over HTTPS with the certificate verified, an attachment header, and a full-download SHA-256 and size that match",
+    "Parent folder /agent-sudo/ returned the documented owner-approved 301 to https://simple-help.com/tools/agent-sudo with an empty body, so no listing; landing page and robots.txt unchanged",
+    "simple-help.com returned 200 and staging returned 401 without login; Caddy config hashes and SH release pointers and deployment manifests unchanged",
+    "Local public mirror installed atomically with matching SHA-256",
+    "Provenance: the pinned SHA-256 for agent-sudo-1.0.6-linux-amd64.tar.gz (e11f2468\u2026) matches the already-published https://tools.simplehelp.io/agent-sudo/1.0.6-SHA256SUMS and a full download of the public tarball. The tarball was not unpacked or run",
+    "Compared with the 1.0.5 installer, only the three lines pinning the version, archive name and checksum changed, as the summary says",
+    "First attempt failed only the parent-folder check, which expected 404, but the owner-approved /agent-sudo/ redirect added at 10:24 today returns 301. The previous file was restored from the private backup and checked over HTTPS, then the identical retry succeeded"
+   ],
+   "is_current": true,
+   "message": "Updated the agent-sudo installer to 1.0.6 and confirmed the public download matches. The script was not run. The first attempt rolled back after one check failed. That check still expected a 404 at the /agent-sudo/ folder, which now returns the owner-approved 301 to the website. The identical retry succeeded.",
+   "next_steps": [
+    "Existing agent-sudo installs don't change until the installer is run again. Reinstalling or upgrading invalidates existing grants, so issue new grants afterwards."
+   ],
+   "path": "agent-sudo/install.sh",
+   "previous_sha256": "e3b2739f913886ddc4eff21956ee1346e872879428d3f6aa95dea33c353de5e9",
+   "receipt_reference": "services/receipts/tools_publish/22495cdc77fef1c30f1a5214a05543196b4ec570fa560f2034732e3d4235411f",
+   "request_id": "release-agent-sudo_install.sh-1.0.6-9c36489d-ecbd-4a1a-96e6-d934ad802afb",
+   "sha256": "4fad6b8231916f1ee767e88304b03a20a0f207b157cd074dd32cdae4d34c98a7",
+   "status": "updated",
+   "url": "https://tools.simplehelp.io/agent-sudo/install.sh"
+  }
+ }
+]

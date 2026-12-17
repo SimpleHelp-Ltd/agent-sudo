@@ -4,9 +4,9 @@
 {
 # HTTPS download bootstrap; only the existing offline installer runs as root.
 set -eu
-agent_sudo_version=1.0.5
-agent_sudo_archive=agent-sudo-1.0.5-linux-amd64.tar.gz
-agent_sudo_sha256=82190a1a7094b8029dbf9e43e9491636a896ae98140d95314c32774c93227718
+agent_sudo_version=1.0.6
+agent_sudo_archive=agent-sudo-1.0.6-linux-amd64.tar.gz
+agent_sudo_sha256=e11f2468ec9af7b2d3191dab4d08a70c9c2c4df4ad2a9166307c19807bd6e7bd
 agent_sudo_base=https://tools.simplehelp.io/agent-sudo
 fail() { printf 'agent-sudo installer: %s\n' "$*" >&2; exit 1; }
 if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then fail 'This release supports Linux amd64 only.'; fi
