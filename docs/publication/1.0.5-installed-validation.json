@@ -1,0 +1,97 @@
+{
+  "binary_hashes": {
+    "agent-sudo": "2ed1f0ef42015ce85502c69912cc41eb63a0748d3a12cdfda201e62ee6c41dfa",
+    "agent-sudo-helper": "c0ca066916489807ba28b8459ca46a19780bc962009e42a805ec706704dccd7d"
+  },
+  "suites": {
+    "noble": {
+      "core": {
+        "pass": 66,
+        "fail": 0
+      },
+      "revoke_created": {
+        "pass": 11,
+        "fail": 0
+      },
+      "extended": {
+        "pass": 21,
+        "fail": 0
+      },
+      "dynamic": {
+        "pass": 15,
+        "fail": 0
+      },
+      "lifecycle": {
+        "pass": 2,
+        "fail": 0
+      }
+    },
+    "resolute": {
+      "core": {
+        "pass": 66,
+        "fail": 0
+      },
+      "revoke_created": {
+        "pass": 11,
+        "fail": 0
+      },
+      "extended": {
+        "pass": 21,
+        "fail": 0
+      },
+      "dynamic": {
+        "pass": 15,
+        "fail": 0
+      },
+      "lifecycle": {
+        "pass": 2,
+        "fail": 0
+      }
+    },
+    "trixie": {
+      "core": {
+        "pass": 66,
+        "fail": 0
+      },
+      "revoke_created": {
+        "pass": 11,
+        "fail": 0
+      },
+      "extended": {
+        "pass": 21,
+        "fail": 0
+      },
+      "dynamic": {
+        "pass": 12,
+        "fail": 0
+      },
+      "lifecycle": {
+        "pass": 2,
+        "fail": 0
+      }
+    },
+    "fedora": {
+      "core": {
+        "pass": 66,
+        "fail": 0
+      },
+      "revoke_created": {
+        "pass": 11,
+        "fail": 0
+      },
+      "extended": {
+        "pass": 21,
+        "fail": 0
+      },
+      "dynamic": {
+        "pass": 12,
+        "fail": 0
+      },
+      "lifecycle": {
+        "pass": 2,
+        "fail": 0
+      }
+    }
+  },
+  "total": 454
+}

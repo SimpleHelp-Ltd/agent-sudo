@@ -5,7 +5,7 @@ Tools hub: https://simple-help.com/tools
 Legacy URL (compatibility forwarding page): https://tools.simplehelp.io/agent-sudo.html
 Bootstrap: https://tools.simplehelp.io/agent-sudo/install.sh
 
-1.0.4 is the current release. The exact release binaries are tested in disposable Ubuntu VMs. No development-host installation is part of publication. GitHub mirrors are published separately after the tools-host release is verified.
+1.0.5 is the current release. The exact release binaries are tested in disposable Ubuntu, Debian and Fedora VMs. No development-host installation is part of publication. GitHub mirrors are published separately after the tools-host release is verified.
 
 ## Versioned release inputs
 
@@ -20,7 +20,7 @@ Source snapshot is the original c16c9de implementation; website/bootstrap source
 ## Release ordering
 
 1. Increment the package version; never republish a rebuilt existing version. Include `LICENSE`, `NOTICE` and current `THIRD_PARTY_NOTICES.txt` in both source and binary archives; verify dependency/toolchain notices against the exact new build. Build/test the next version in disposable VMs. Enforce exact binary hashes and inspect the archive/source allowlist. Exclude logs, keys, VM images, stale archives and private files. Produce source and checksums.
-2. Use the authorised download-host publishing service and inspect its current schema before use. Publish each immutable versioned artifact with `operation: publish`, `public_release: true`, exact SHA-256 and one source field. The current Lore registry enforces a 64 KiB total input limit despite the action’s advertised 1 MiB base64 allowance; use a publisher-reachable `source_url` for larger files, and confirm reachability before submitting. The URL and any redirect/download target must be unsigned and contain no credentials or expiry/signature tokens; the service rejects signed landing-page links. Use a stable request ID for identical retries. Never overwrite a versioned archive; correct mistakes with a new version.
+2. Use the authorised download-host publishing service and inspect its current schema before use. Publish each immutable versioned artifact with `operation: publish`, `public_release: true`, exact SHA-256 and one source field. The current Lore registry enforces a 64 KiB total input limit despite the action’s advertised 1 MiB base64 allowance; use a publisher-reachable `source_url` for larger files, and confirm reachability before submitting. The publisher cannot reach this development LAN, and GitHub release downloads redirect to signed URLs it refuses; 1.0.5 used an anonymous direct-download relay of the exact public bytes, verified by hash before submission. The URL and any redirect/download target must be unsigned and contain no credentials or expiry/signature tokens; the service rejects signed landing-page links. Use a stable request ID for identical retries. Never overwrite a versioned archive; correct mistakes with a new version.
 3. Wait for each asynchronous request via `lore services get ID`. Check both service and action status, download the returned public URLs anonymously and verify their exact hashes. Save sanitized receipts in `docs/publication/`; never save upload payloads containing credentials.
 4. Update the version, archive name and SHA-256 in `website/install.sh`. `agent-sudo update` (1.0.5+) reads the version from the bootstrap's single `agent_sudo_version=X.Y.Z` line: keep exactly one such line, unquoted, and publish the bootstrap only after its package is verified, because publishing it is what offers the update to installed clients. Review the bootstrap and page; keep the machine-wide installation, private token handoff and grant invalidation explanations. Update the bootstrap with `operation: update` and `expected_previous_sha256` equal to the freshly verified current public hash. A stale hash is a conflict: investigate, do not overwrite blindly. Record the returned previous/current hashes.
 5. Test the actual public bootstrap on both supported disposable VM configurations, including machine-wide installation, positional/prompted grants, normal sudo prompting, failure preservation and grant/run/revoke. No development-host or production-host install.
@@ -31,7 +31,7 @@ Product pages live on simple-help.com/tools, separate from download hosting. The
 
 ## Bootstrap trust and privileges
 
-The one-line command is `curl -fsSL https://tools.simplehelp.io/agent-sudo/install.sh | sh`. It streams the bootstrap to `sh`; the script needs no recipient, and sudo retains its normal terminal authentication. A single outer shell compound command must parse completely before execution; keep its closing brace as the final byte so every truncated prefix is incomplete or a harmless no-op. Package download, pinned checksum verification, temporary directory and cleanup are handled inside the bootstrap. HTTPS authenticates the hosting connection; the embedded SHA-256 pins the package. It is not a signature or protection from a compromised publisher/site. Downloads, checksum verification and extraction are unprivileged for a normal administrator. Only the verified package's existing offline installer is invoked through sudo; it independently validates payload, ownership, policy and supported sudo version. Installation selects no recipient. Administrative issuance later authorizes each account dynamically. Reinstallation invalidates all grants. Current release is 1.0.4; immutable 0.1.0 and 0.2.0 assets are retained.
+The one-line command is `curl -fsSL https://tools.simplehelp.io/agent-sudo/install.sh | sh`. It streams the bootstrap to `sh`; the script needs no recipient, and sudo retains its normal terminal authentication. A single outer shell compound command must parse completely before execution; keep its closing brace as the final byte so every truncated prefix is incomplete or a harmless no-op. Package download, pinned checksum verification, temporary directory and cleanup are handled inside the bootstrap. HTTPS authenticates the hosting connection; the embedded SHA-256 pins the package. It is not a signature or protection from a compromised publisher/site. Downloads, checksum verification and extraction are unprivileged for a normal administrator. Only the verified package's existing offline installer is invoked through sudo; it independently validates payload, ownership, policy and supported sudo version. Installation selects no recipient. Administrative issuance later authorizes each account dynamically. Reinstallation invalidates all grants. Current release is 1.0.5; immutable 0.1.0 and 0.2.0 assets are retained.
 
 ## 0.1.0 historical public validation
 
@@ -134,3 +134,33 @@ Seven sanitized publication receipts, public VM results and binary/source
 identities are under `docs/publication/1.0.4-*`. Existing release downloads
 and the legacy forwarding page remain unchanged. This release is mirrored
 on GitHub; product documentation stays at simple-help.com/tools/agent-sudo.
+
+## 1.0.5 publication completion — 2026-12-17
+
+Sudo package updates no longer disable installations, the Ubuntu-only check
+is removed, `agent-sudo update` is added and administrators see the helper's
+failure reason. Frozen allowlisted source: `ddd2bf7`; package, source,
+binary and bootstrap hashes are in `docs/publication/1.0.5-artifact-identity.json`.
+Both static binaries reproduced exactly in a relocated locked offline build.
+Nine native tests, 454 installed-VM checks (115 on each Ubuntu VM, 112 on
+Debian 13 and Fedora 45), formatting, lint, Rust 1.88 build, dependency audit
+and release-diff secret scan passed.
+
+Six immutable release files were anonymously hash-verified before the
+bootstrap update. The first archive submissions used a LAN URL the publisher
+could not reach and were blocked without changes; they were resubmitted
+through a direct relay under new request IDs. Before the update, the new
+bootstrap was run as root on Ubuntu 24.04 and Debian 13 against the public
+package. The bootstrap was then updated under previous hash
+`8590f37cd526b61009cf3e2acfc287f5d66aa30ae94289998fd0e59573b9555e`; new SHA-256:
+`e3b2739f913886ddc4eff21956ee1346e872879428d3f6aa95dea33c353de5e9`. All four
+disposable VMs passed 19 actual public installation/grant/failure checks
+each (76 total), including every proper bootstrap prefix with a
+complete-script positive control and a non-Ubuntu os-release check. On an
+installed 1.0.5, `agent-sudo update --check` and `agent-sudo update` both
+reported the live release as current.
+
+Sanitized receipts (private network details redacted), installed and public
+VM results are under `docs/publication/1.0.5-*`. Existing release downloads
+and the legacy forwarding page remain unchanged. No development/production-host
+installation was performed.

@@ -1,0 +1,34 @@
+{
+  "checks": [
+    "actual-public-bootstrap-hash",
+    "exact-public-pipe-command-normal-sudo-no-recipient-prompt",
+    "machine-wide-schema-no-recipient-list",
+    "public-installed-grant-run-status-revoke",
+    "exact-public-command-reinstallation-with-sudo",
+    "reinstalled-new-recipient-grant-run-revoke",
+    "public-installed-creator-revoke-all-command",
+    "exact-tested-binary-hashes",
+    "actual-public-package-hash-for-truncation-fixture",
+    "every-truncated-bootstrap-prefix-blocked-with-positive-control",
+    "injected-bootstrap-download-failure-preserves-install-before-sudo",
+    "injected-bootstrap-truncated-failure-preserves-install-before-sudo",
+    "injected-download-failure-preserves-install-before-sudo",
+    "injected-package-truncated-failure-preserves-install-before-sudo",
+    "injected-checksum-failure-preserves-install-before-sudo",
+    "injected-platform-failure-preserves-install-before-sudo",
+    "old-installer-recipient-option-refused-before-modification",
+    "non-ubuntu-os-release-passes-platform-checks",
+    "clean-removal-after-public-install"
+  ],
+  "count": 19,
+  "bootstrap_sha256": "e3b2739f913886ddc4eff21956ee1346e872879428d3f6aa95dea33c353de5e9",
+  "binary_hashes": {
+    "/usr/local/bin/agent-sudo": "2ed1f0ef42015ce85502c69912cc41eb63a0748d3a12cdfda201e62ee6c41dfa",
+    "/usr/local/libexec/agent-sudo-helper": "c0ca066916489807ba28b8459ca46a19780bc962009e42a805ec706704dccd7d"
+  },
+  "package_sha256": "82190a1a7094b8029dbf9e43e9491636a896ae98140d95314c32774c93227718",
+  "command": "curl -fsSL https://tools.simplehelp.io/agent-sudo/install.sh | sh",
+  "truncated_prefixes": 2295,
+  "os": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "sudo_version": "Sudo version 1.9.15p5"
+}
