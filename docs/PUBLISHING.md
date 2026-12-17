@@ -207,3 +207,9 @@ Sanitized receipts and installed and public VM results are under
 `docs/publication/1.0.6-*`. No development/production-host installation was
 performed.
 
+GitHub release `v1.0.6` (tag on `2aa53c0`) carries the same six assets; their
+downloads match the tools-host hashes. The simple-help.com agent-sudo guide,
+temporary-sudo guide and `llms-full.txt` now show the new handoff line, the
+fetch-only-the-address guidance, 1.0.6 downloads and JSON-LD version, through
+SH Website staging review and live publication as website commit `40c9058`.
+
