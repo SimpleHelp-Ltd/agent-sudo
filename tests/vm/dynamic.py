@@ -100,34 +100,37 @@ def main():
   assert b'https://'not in r.stdout
   assert front(['admin','revoke',g['id']]).returncode==0 and run(t,who='other').returncode!=0
  check('explicit-duration-token-only-stdout-private-output-and-admin-revoke',script_output)
+ # Releases before 1.0.5 refuse to install outside Ubuntu, so upgrades from
+ # them can only exist (and be tested) on Ubuntu.
+ OLD_RELEASES_INSTALLABLE=b'ID=ubuntu\n' in pathlib.Path('/etc/os-release').read_bytes()
  def upgrade02():
   old=pathlib.Path('/root/old02-payload');old.mkdir(exist_ok=True)
   subprocess.run(['tar','-xzf','/root/old-0.2.0.tar.gz','-C',str(old)],check=True)
   r=subprocess.run([str(old/'install.sh')],capture_output=True);assert r.returncode==0
   t,i=grant();assert run(t).returncode==0
-  reinstall();assert run(t).returncode!=0 and front(['--version']).stdout==b'agent-sudo 1.0.4\n'
+  reinstall();assert run(t).returncode!=0 and front(['--version']).stdout==b'agent-sudo 1.0.5\n'
   t,i=grant();assert run(t).returncode==0
- check('published-0.2.0-upgrade-invalidates-grants-and-issues-new',upgrade02)
+ if OLD_RELEASES_INSTALLABLE:check('published-0.2.0-upgrade-invalidates-grants-and-issues-new',upgrade02)
  def upgrade10():
   old=pathlib.Path('/root/old10-payload');old.mkdir(exist_ok=True)
   subprocess.run(['tar','-xzf','/root/old-1.0.0.tar.gz','-C',str(old)],check=True)
   assert subprocess.run([str(old/'install.sh')],capture_output=True).returncode==0
   t,i=grant();assert run(t).returncode==0
-  reinstall();assert run(t).returncode!=0 and front(['--version']).stdout==b'agent-sudo 1.0.4\n'
+  reinstall();assert run(t).returncode!=0 and front(['--version']).stdout==b'agent-sudo 1.0.5\n'
   t,i=grant();r=front(['revoke','all']);assert r.returncode==0 and b'Revoked 1 grant(s)'in r.stdout and run(t).returncode!=0
- check('published-1.0.0-upgrade-and-creator-revoke-command',upgrade10)
+ if OLD_RELEASES_INSTALLABLE:check('published-1.0.0-upgrade-and-creator-revoke-command',upgrade10)
  def migration():
   old=pathlib.Path('/root/old-payload');old.mkdir(exist_ok=True)
   subprocess.run(['tar','-xzf','/root/old-0.1.0.tar.gz','-C',str(old)],check=True)
   r=subprocess.run([str(old/'install.sh'),'--user','agent'],capture_output=True);assert r.returncode==0,r.stderr[:100]
   t,i=grant();assert run(t).returncode==0 and json.loads((CONTROL/'config').read_bytes())['v']==1
   c=req('run',None);assert frame(c.stdout)==(b'R',b'')
-  reinstall();assert json.loads((CONTROL/'config').read_bytes())['v']==2 and run(t).returncode!=0
+  reinstall();assert json.loads((CONTROL/'config').read_bytes())['v']==3 and run(t).returncode!=0
   send(c,json.dumps({'v':1,'token':t,'argv':['/usr/bin/id']}).encode());assert frame(c.stdout)[0]==b'X' and c.wait(timeout=8)!=0
   # Actual old copied binary cannot operate using new schema or installed inode.
   r=subprocess.run([str(old/'agent-sudo-helper'),'grant'],input=b'',capture_output=True);assert r.returncode!=0 and r.stdout[:1]!=b'R'
   fresh,j=grant('other');assert run(fresh,who='other').returncode==0
- check('actual-0.1.0-upgrade-invalidates-old-grant-and-stale-pending-helper',migration)
+ if OLD_RELEASES_INSTALLABLE:check('actual-0.1.0-upgrade-invalidates-old-grant-and-stale-pending-helper',migration)
  def partial():
   t,i=grant();p=CONTROL/'config';saved=p.read_bytes()
   try:

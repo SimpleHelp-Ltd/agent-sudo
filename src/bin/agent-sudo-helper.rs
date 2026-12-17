@@ -209,14 +209,23 @@ fn real() -> Result<()> {
     let mut out = unsafe { File::from_raw_fd(1) };
     match operation(op, &actor, &mut input, &mut out) {
         Ok(()) => Ok(()),
-        Err(_e) => {
+        Err(e) => {
             store::denial(actor.uid);
             // No blocking output after dropping a pending slot. A full hostile
             // error channel gets EOF/tool failure rather than another waiting helper.
             let _ = s::nonblock(std::os::fd::AsRawFd::as_raw_fd(&out));
-            let b = serde_json::to_vec(
-                &serde_json::json!({"kind":"error","message":"authorization or operation failed; check active grant, token, expiry and installation policy"}),
-            )?;
+            // Administrative operations are only reachable through the caller's
+            // own sudo authorization, so they receive the actual reason.
+            // Recipient operations keep the generic message.
+            let message = if matches!(
+                op,
+                "grant" | "admin-list" | "admin-revoke" | "admin-revoke-created"
+            ) {
+                e.to_string()
+            } else {
+                "authorization or operation failed; check active grant, token and expiry".into()
+            };
+            let b = serde_json::to_vec(&serde_json::json!({"kind":"error","message":message}))?;
             let _ = out.write(&p::packet(b'X', &b));
             Err("helper operation failed".into())
         }

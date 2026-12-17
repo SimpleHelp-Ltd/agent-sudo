@@ -5,7 +5,10 @@
 """Local QEMU/KVM lab only. No host sudo, mounts or privileged installation."""
 import argparse, pathlib, subprocess, time, json, os
 ROOT=pathlib.Path(__file__).resolve().parents[2]; LAB=ROOT/'target/vm'
-PEERS={'noble':22451,'resolute':22452}
+ALL_PEERS={'noble':22451,'resolute':22452,'trixie':22453,'fedora':22454}
+# Default: the two Ubuntu VMs. AGENT_SUDO_VMS=trixie,fedora selects other images.
+PEERS={n:ALL_PEERS[n] for n in os.environ.get('AGENT_SUDO_VMS','noble,resolute').split(',')}
+ADMIN_GROUP={'fedora':'wheel'}
 def ssh(name, command, **kw):
     kw.setdefault('timeout',20)
     return subprocess.run(['ssh','-i',str(LAB/'key'),'-p',str(PEERS[name]),'-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile='+str(LAB/'known_hosts'),'-o','LogLevel=ERROR','-o','ConnectTimeout=3','root@127.0.0.1',command],**kw)
@@ -20,7 +23,7 @@ users:
     ssh_authorized_keys:
       - '''+key+'''
   - name: humanadmin
-    groups: [sudo]
+    groups: ['''+ADMIN_GROUP.get(name,'sudo')+''']
     shell: /bin/bash
     lock_passwd: false
     plain_text_passwd: VmOnly-TestPassword-9274
@@ -34,7 +37,7 @@ write_files:
     content: |
       PermitRootLogin prohibit-password
 runcmd:
-  - [systemctl, restart, ssh]
+  - [sh, -c, 'systemctl restart ssh || systemctl restart sshd']
 ''')
     (folder/'meta-data').write_text(f'instance-id: agent-sudo-{name}\nlocal-hostname: agent-sudo-{name}\n')
     subprocess.run(['genisoimage','-quiet','-output',str(folder/'seed.iso'),'-volid','cidata','-joliet','-rock',str(folder/'user-data'),str(folder/'meta-data')],check=True)

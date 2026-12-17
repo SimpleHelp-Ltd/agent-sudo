@@ -35,106 +35,11 @@ fn output(cmd: &mut Command) -> Result<String> {
     }
     Ok(String::from_utf8(o.stdout)?)
 }
-pub fn sudo_version() -> Result<String> {
+/// Sudo is a maintained interface; agent-sudo does not pin versions or seal
+/// policy. It only needs to know which implementation generates the helper rule.
+fn sudo_rs() -> Result<bool> {
     let v = output(Command::new("/usr/bin/sudo").arg("--version"))?;
-    let first = v.lines().next().ok_or("missing sudo version")?.to_owned();
-    if !(first.starts_with("Sudo version 1.9.15p5") || first.starts_with("sudo-rs 0.2.13")) {
-        return fail(
-            "unsupported sudo version: locally validated builds are traditional 1.9.15p5 and sudo-rs 0.2.13",
-        );
-    }
-    Ok(first)
-}
-fn root_file(path: &str) -> Result<String> {
-    Ok(String::from_utf8(s::read(path, 1_048_576, false)?)?)
-}
-pub fn policy_snapshot() -> Result<Vec<(String, String)>> {
-    let mut paths = vec!["/etc/sudoers".to_owned()];
-    for optional in ["/etc/sudo.conf", "/etc/sudoers-rs"] {
-        if Path::new(optional).symlink_metadata().is_ok() {
-            paths.push(optional.into());
-        }
-    }
-    s::open("/etc/sudoers.d", true, false)?;
-    for e in std::fs::read_dir("/etc/sudoers.d")? {
-        let e = e?;
-        let n = e
-            .file_name()
-            .into_string()
-            .map_err(|_| "invalid sudoers filename")?;
-        if paths.len() > 256 {
-            return fail("too many sudo policy files");
-        }
-        paths.push(format!("/etc/sudoers.d/{n}"));
-    }
-    paths.sort();
-    let mut out = Vec::new();
-    let mut total = 0usize;
-    for p in paths {
-        let b = root_file(&p)?;
-        total += b.len();
-        if total > 1_048_576 {
-            return fail("total sudo policy exceeds 1 MiB");
-        }
-        if p == "/etc/sudo.conf" {
-            for l in b.lines() {
-                if l.ends_with('\\') {
-                    return fail("continued sudo policy lines unsupported");
-                }
-                let l = l.trim();
-                if !l.is_empty() && !l.starts_with('#') {
-                    return fail("custom sudo.conf plugins/settings unsupported");
-                }
-            }
-        } else {
-            for l in b.lines() {
-                if l.ends_with('\\') {
-                    return fail("continued sudo policy lines unsupported");
-                }
-                let l = l.trim();
-                if p != POLICY
-                    && l.strip_prefix("Defaults")
-                        .is_some_and(|x| x.trim_start().starts_with('!'))
-                {
-                    return fail(
-                        "external command-scoped Defaults unsupported: may override helper transport/logging",
-                    );
-                }
-                if (l.starts_with("@include") || l.starts_with("#include"))
-                    && l != "@includedir /etc/sudoers.d"
-                    && l != "#includedir /etc/sudoers.d"
-                {
-                    return fail("external sudo policy includes unsupported");
-                }
-                if !l.starts_with('#') {
-                    let normalized = l.replace("NOLOG_INPUT", "").replace("NOLOG_OUTPUT", "");
-                    if normalized.contains("LOG_INPUT")
-                        || normalized.contains("LOG_OUTPUT")
-                        || normalized.contains("INTERCEPT")
-                        || l.contains("log_servers")
-                        || l.contains("log_subcmds")
-                        || l.contains("intercept")
-                        || l.contains("log_ttyin")
-                        || l.contains("log_stdin")
-                        || l.contains("log_stdout")
-                        || l.contains("log_stderr")
-                        || l.contains("log_ttyout")
-                    {
-                        return fail("unsupported sudo recording/command tags");
-                    }
-                }
-            }
-        }
-        out.push((p, s::hash(b.as_bytes())));
-    }
-    for p in ["/usr/bin/sudo", "/usr/sbin/visudo"] {
-        let target = std::fs::canonicalize(p)?;
-        let canonical = target.to_str().ok_or("non-UTF8 sudo path")?;
-        let b = s::read_sudo(canonical)?;
-        out.push((format!("{p}=>{canonical}"), s::hash(&b)));
-    }
-    out.push(("sudo-version".into(), sudo_version()?));
-    Ok(out)
+    Ok(v.lines().next().is_some_and(|l| l.starts_with("sudo-rs")))
 }
 /// Sudo remains the administrative authority. Independently confirm that this
 /// invoking account's policy permits the exact administrative operation. Managed
@@ -208,6 +113,23 @@ fn visudo() -> Result<()> {
 }
 fn systemctl(args: &[&str]) -> Result<()> {
     output(Command::new("/usr/bin/systemctl").args(args))?;
+    Ok(())
+}
+/// The transport probe runs as root, which sudo always permits. Separately
+/// confirm sudo applies the managed rule to an ordinary account, e.g. that the
+/// main sudoers file includes /etc/sudoers.d (commented out by default on Arch).
+fn recipient_rule_active() -> Result<()> {
+    let o = Command::new("/usr/bin/sudo")
+        .args(["-n", "-l", "-U", "nobody", "--", HELPER, "status"])
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("LC_ALL", "C")
+        .output()?;
+    if !o.status.success() {
+        return fail(&format!(
+            "sudo does not apply {POLICY} to ordinary accounts; check that the main sudoers file includes /etc/sudoers.d"
+        ));
+    }
     Ok(())
 }
 pub fn probe() -> Result<()> {
@@ -323,24 +245,30 @@ pub fn install(from: &str, users: &[String]) -> Result<()> {
         }
         s::open(dir, true, false)?;
     }
-    let os_path = std::fs::canonicalize("/etc/os-release")?;
-    let os = root_file(os_path.to_str().ok_or("non-UTF8 OS metadata path")?)?;
-    if !os.lines().any(|l| l == "ID=ubuntu")
-        || !os
-            .lines()
-            .any(|l| matches!(l, "VERSION_ID=\"24.04\"" | "VERSION_ID=\"26.04\""))
-        || !Path::new("/run/systemd/system").is_dir()
-    {
-        return fail("supported platform is Ubuntu 24.04/26.04 with systemd");
+    // No distribution or release pin: check only what agent-sudo actually uses.
+    if !Path::new("/run/systemd/system").is_dir() {
+        return fail("systemd is required (cleanup timer) but is not running");
     }
-    for path in ["/usr/sbin/runuser", "/usr/bin/systemctl"] {
-        let p = std::fs::canonicalize(path)?;
-        s::open(p.to_str().ok_or("non-UTF8 dependency path")?, false, false)?;
+    for path in [
+        "/usr/bin/sudo",
+        "/usr/sbin/visudo",
+        "/usr/sbin/runuser",
+        "/usr/bin/systemctl",
+        "/etc/machine-id",
+    ] {
+        let p = std::fs::canonicalize(path)
+            .map_err(|e| format!("required file {path} is unavailable: {e}"))?;
+        if !p.is_file() {
+            return fail(&format!("required file {path} is not a regular file"));
+        }
+        // Executed directly as root by the helper; setuid sudo is invoked
+        // by its users and is not held to this ownership/mode check.
+        if matches!(path, "/usr/sbin/runuser" | "/usr/bin/systemctl") {
+            s::open(p.to_str().ok_or("non-UTF8 dependency path")?, false, false)?;
+        }
     }
-    let version = sudo_version()?;
     visudo()?;
-    policy_snapshot()?;
-    let new_policy = policy(version.starts_with("sudo-rs"));
+    let new_policy = policy(sudo_rs()?);
     let mut backups = Vec::new();
     for (p, mode) in MANAGED {
         let bytes = if Path::new(p).exists() {
@@ -353,11 +281,9 @@ pub fn install(from: &str, users: &[String]) -> Result<()> {
     let old_manifest = s::read(&format!("{CONTROL}/manifest"), 16384, true).ok();
     let old_config = s::read(&format!("{CONTROL}/config"), 131072, true).ok();
     let disabled = store::Config {
-        v: 2,
+        v: 3,
         enabled: false,
         generation: s::random(16)?,
-        policy: vec![],
-        sudo_version: version.clone(),
     };
     atomic(
         &format!("{CONTROL}/config"),
@@ -382,16 +308,14 @@ pub fn install(from: &str, users: &[String]) -> Result<()> {
         store::prune_slots()?;
         atomic(POLICY, new_policy.as_bytes(), 0o440)?;
         visudo()?;
-        let seals = policy_snapshot()?;
         transport()?;
+        recipient_rule_active()?;
         systemctl(&["daemon-reload"])?;
         systemctl(&["enable", "--now", "agent-sudo-cleanup.timer"])?;
         let c = store::Config {
-            v: 2,
+            v: 3,
             enabled: true,
             generation: s::random(16)?,
-            policy: seals,
-            sudo_version: version,
         };
         atomic(
             &format!("{CONTROL}/config"),
@@ -452,11 +376,9 @@ pub fn uninstall() -> Result<()> {
     let _l = store::lock()?;
     existing()?;
     let c = store::Config {
-        v: 2,
+        v: 3,
         enabled: false,
         generation: s::random(16)?,
-        policy: vec![],
-        sudo_version: String::new(),
     };
     atomic(
         &format!("{CONTROL}/config"),

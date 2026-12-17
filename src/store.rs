@@ -18,8 +18,6 @@ pub struct Config {
     pub v: u32,
     pub enabled: bool,
     pub generation: String,
-    pub policy: Vec<(String, String)>,
-    pub sudo_version: String,
 }
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -121,7 +119,7 @@ pub fn try_lock() -> Result<Lock> {
 }
 pub fn config() -> Result<Config> {
     let c: Config = serde_json::from_slice(&s::read(&format!("{CONTROL}/config"), 131072, true)?)?;
-    if c.v != 2 || !c.enabled {
+    if c.v != 3 || !c.enabled {
         return fail("installation disabled or invalid");
     }
     Ok(c)
@@ -154,10 +152,6 @@ pub fn gate(actor: &s::Account, op: &str) -> Result<Config> {
         "grant" | "admin-list" | "admin-revoke" | "admin-revoke-created"
     ) {
         crate::maintenance::authorize_admin(actor, op)?;
-    }
-    let current = crate::maintenance::policy_snapshot()?;
-    if current != c.policy {
-        return fail("sudo policy changed: administrator must revalidate installation");
     }
     Ok(c)
 }

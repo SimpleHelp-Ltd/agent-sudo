@@ -256,18 +256,6 @@ pub fn nonblock(fd: i32) -> Result<()> {
     Ok(())
 }
 
-/// Sudo itself is intentionally setuid; retain all other integrity checks.
-pub fn read_sudo(path: &str) -> Result<Vec<u8>> {
-    use std::io::Read;
-    let f = open_mode(path, false, false, true)?;
-    let mut b = Vec::new();
-    f.take(16_777_217).read_to_end(&mut b)?;
-    if b.len() > 16_777_216 {
-        return fail("sudo executable too large");
-    }
-    Ok(b)
-}
-
 /// A single regular child of an already verified root directory. No parent links
 /// or caller-selected path traversal are possible, including on create paths.
 pub fn child(dir: &File, name: &str, flags: i32, mode: u32) -> Result<File> {

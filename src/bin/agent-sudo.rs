@@ -187,6 +187,11 @@ FOR ADMINISTRATORS
   agent-sudo admin list             List grants
   agent-sudo admin revoke GRANT-ID  Revoke a grant
   agent-sudo revoke all             Revoke grants you issued
+  agent-sudo update                 Install the latest release, if newer
+  agent-sudo update --check         Only report whether a newer release exists
+
+  Updating reinstalls agent-sudo through sudo and invalidates every
+  existing grant. agent-sudo never updates itself automatically.
 
   Prompt defaults are the current account and 10 minutes; the recipient must
   be an existing non-root account and duration must be 1-1440 minutes. Sudo
@@ -205,6 +210,12 @@ RUN OPTIONS
 Full guide: https://simple-help.com/tools/agent-sudo"#,
         agent_sudo::VERSION
     );
+}
+/// Reason sent by the helper for administrative operations, bounded and without control characters.
+fn helper_reason(b: &[u8]) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_slice(b).ok()?;
+    let m = v["message"].as_str()?;
+    Some(m.chars().filter(|c| !c.is_control()).take(300).collect())
 }
 fn call(op: &str, mut request: p::Request, key_fd: Option<i32>, json_result: bool) -> Result<i32> {
     // Preflight policy before reading token; actual run rechecks READY before transmission.
@@ -241,7 +252,22 @@ fn call(op: &str, mut request: p::Request, key_fd: Option<i32>, json_result: boo
     let ready = p::read_frame(&mut r);
     if !matches!(&ready,Ok((b'R',b))if b.is_empty()) {
         SUDO_PID.store(0, Ordering::SeqCst);
-        let _ = child.wait();
+        let status = child.wait();
+        if administrative {
+            let reason = match &ready {
+                Ok((b'X', b)) => helper_reason(b),
+                _ => None,
+            };
+            return match reason {
+                Some(m) => fail(&format!("Administrative operation failed: {m}")),
+                None if status.is_ok_and(|s| s.code() == Some(1)) => fail(
+                    "Administrative operation failed: sudo did not authorize this account to run the agent-sudo helper.",
+                ),
+                None => fail(
+                    "Administrative operation failed before the helper responded. Check `journalctl -t agent-sudo-helper` and rerun the installer if agent-sudo is not installed.",
+                ),
+            };
+        }
         return fail(
             "Access is unavailable. Your grant may have expired or been revoked. Ask an administrator to check your grant and the installation policy.",
         );
@@ -350,6 +376,9 @@ fn call(op: &str, mut request: p::Request, key_fd: Option<i32>, json_result: boo
                         stderr.write_all(b"\n")?;
                     }
                     if v["kind"] == "error" {
+                        if administrative && let Some(m) = helper_reason(&data) {
+                            return fail(&format!("Administrative operation failed: {m}"));
+                        }
                         return fail("helper rejected operation");
                     }
                     if v["kind"] != "exit" {
@@ -380,6 +409,104 @@ fn call(op: &str, mut request: p::Request, key_fd: Option<i32>, json_result: boo
     }
     result
 }
+const BOOTSTRAP_URL: &str = "https://tools.simplehelp.io/agent-sudo/install.sh";
+fn version_parts(v: &str) -> Option<[u64; 3]> {
+    let mut it = v.split('.').map(|x| {
+        (!x.is_empty() && x.bytes().all(|c| c.is_ascii_digit()))
+            .then(|| x.parse().ok())
+            .flatten()
+    });
+    let r = [it.next()??, it.next()??, it.next()??];
+    it.next().is_none().then_some(r)
+}
+/// Version pinned by the published bootstrap: its `agent_sudo_version=X.Y.Z` line.
+fn bootstrap_version(script: &str) -> Option<&str> {
+    let mut found = script
+        .lines()
+        .filter_map(|l| l.strip_prefix("agent_sudo_version="));
+    let v = found.next()?;
+    (found.next().is_none() && version_parts(v).is_some()).then_some(v)
+}
+struct TempDir(std::path::PathBuf);
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+/// Download the published bootstrap once, then run exactly that file if it pins a newer
+/// version. The bootstrap verifies the package hash and invokes the offline installer
+/// through sudo, as the documented one-line installation does.
+fn update(check_only: bool) -> Result<i32> {
+    let base = std::env::temp_dir().join("agent-sudo-update.XXXXXX");
+    let template = std::ffi::CString::new(base.into_os_string().into_encoded_bytes())
+        .map_err(|_| "invalid temporary directory")?;
+    let raw = template.into_raw();
+    let made = unsafe { libc::mkdtemp(raw) };
+    let template = unsafe { std::ffi::CString::from_raw(raw) };
+    if made.is_null() {
+        return fail("cannot create temporary directory");
+    }
+    let dir = TempDir(std::path::PathBuf::from(
+        <std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(template.into_bytes()),
+    ));
+    let script = dir.0.join("install.sh");
+    let fetched = Command::new("curl")
+        .args([
+            "--proto",
+            "=https",
+            "--proto-redir",
+            "=https",
+            "--tlsv1.2",
+            "-fsSL",
+            "--connect-timeout",
+            "15",
+            "--max-time",
+            "60",
+            "--max-filesize",
+            "1048576",
+            "-o",
+        ])
+        .arg(&script)
+        .arg(BOOTSTRAP_URL)
+        .stdin(Stdio::null())
+        .status();
+    match fetched {
+        Ok(s) if s.success() => {}
+        Ok(_) => {
+            return fail(&format!(
+                "cannot download {BOOTSTRAP_URL}; nothing was changed"
+            ));
+        }
+        Err(_) => return fail("curl is required for agent-sudo update"),
+    }
+    let text = std::fs::read_to_string(&script).map_err(|_| "downloaded installer is not text")?;
+    let latest =
+        bootstrap_version(&text).ok_or("cannot read the published version; nothing was changed")?;
+    let current = agent_sudo::VERSION;
+    let (Some(l), Some(c)) = (version_parts(latest), version_parts(current)) else {
+        return fail("cannot compare versions");
+    };
+    if l <= c {
+        if l < c {
+            println!(
+                "agent-sudo {current} is newer than the published release {latest}. Nothing to do."
+            );
+        } else {
+            println!("agent-sudo {current} is up to date.");
+        }
+        return Ok(0);
+    }
+    if check_only {
+        println!("agent-sudo {latest} is available (installed: {current}). Run: agent-sudo update");
+        return Ok(0);
+    }
+    println!("Updating agent-sudo {current} to {latest}. All existing grants will be invalidated.");
+    let status = Command::new("sh")
+        .arg(&script)
+        .status()
+        .map_err(|_| "cannot run sh")?;
+    Ok(status.code().unwrap_or(1))
+}
 fn real() -> Result<i32> {
     s::harden()?;
     for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
@@ -405,10 +532,17 @@ fn real() -> Result<i32> {
         help();
         return Ok(0);
     }
+    if args.first().map(String::as_str) == Some("update") {
+        return match &args[1..] {
+            [] => update(false),
+            [c] if c == "--check" => update(true),
+            _ => fail("usage: agent-sudo update [--check]"),
+        };
+    }
     let mut r = p::Request::empty();
     let mut key = None;
     let mut json = false;
-    let reserved = ["grant", "run", "status", "revoke", "admin"];
+    let reserved = ["grant", "run", "status", "revoke", "admin", "update"];
     let op = if args.is_empty()
         || (!reserved.contains(&args[0].as_str()) && !args[0].starts_with('-') && args.len() <= 2)
     {
@@ -569,5 +703,25 @@ fn main() {
             eprintln!("agent-sudo: {e}");
             std::process::exit(125);
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn versions() {
+        assert_eq!(version_parts("1.0.10"), Some([1, 0, 10]));
+        assert!(version_parts("1.0.10") > version_parts("1.0.9"));
+        for bad in ["", "1.0", "1.0.0.0", "1.0.x", "v1.0.0", "1..0", "1.0.+1"] {
+            assert_eq!(version_parts(bad), None, "{bad}");
+        }
+        let s = "#!/bin/sh\n{\nset -eu\nagent_sudo_version=1.0.6\nagent_sudo_archive=x\n}";
+        assert_eq!(bootstrap_version(s), Some("1.0.6"));
+        assert_eq!(
+            bootstrap_version("agent_sudo_version=1.0.6\nagent_sudo_version=1.0.7"),
+            None
+        );
+        assert_eq!(bootstrap_version("agent_sudo_version=$(evil)"), None);
+        assert_eq!(bootstrap_version("<html>not found</html>"), None);
     }
 }

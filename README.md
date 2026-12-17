@@ -4,7 +4,7 @@
 
 A local Linux tool for a human administrator to delegate **temporary arbitrary root commands** to an authorized account, without sharing an administrator password.
 
-**Current release: 1.0.4**, licensed under Apache 2.0. Its installed binaries are validated in disposable Ubuntu VMs. Earlier releases, including 1.0.3, retain their original MIT licence.
+**Current release: 1.0.5**, licensed under Apache 2.0. Its installed binaries are validated in disposable Ubuntu, Debian and Fedora VMs. Earlier releases, including 1.0.3, retain their original MIT licence.
 
 ```sh
 curl -fsSL https://tools.simplehelp.io/agent-sudo/install.sh | sh
@@ -35,6 +35,8 @@ agent-sudo revoke all
 
 **Grants permit full root access.** Expiry and revocation block new commands; already admitted root work can continue. Upgrading invalidates existing grants.
 
+To update, run `agent-sudo update` as an administrator (`agent-sudo update --check` only reports). It downloads the published installer, installs only if it is a newer release, and uses sudo like the normal install. agent-sudo never updates itself automatically. Releases before 1.0.5 lack this command; rerun the one-line installer instead.
+
 ## Commands
 
 Run `agent-sudo --help` (or `agent-sudo -h`) for an agent-oriented guide available directly in the terminal.
@@ -51,6 +53,7 @@ agent-sudo revoke --all
 agent-sudo admin list
 agent-sudo admin revoke GRANT-ID
 agent-sudo revoke all  # Revoke grants issued by the calling administrator
+agent-sudo update [--check]
 agent-sudo --help | -h | --version
 ```
 
@@ -58,7 +61,7 @@ Redirected grant stdout contains only one token line; a readable account, local 
 
 This is **delegated root authority**, not a sandbox. Tokens are bound to a local account, host and boot. Expiry/revocation/reboot stop future admissions. Already admitted processes survive expiry/revocation, and root can establish persistence. Processes sharing a Linux UID are not strongly isolated. Preserve an independent administrator session. No listener, setuid application, daemon command server, saved administrator password or change to unrelated sudo permissions.
 
-Supported platforms: Linux amd64, Ubuntu 24.04/26.04 with systemd; traditional sudo 1.9.15p5 or sudo-rs 0.2.13. Policies outside the validated local-file model fail closed. Any sealed sudo-policy change requires administrator reinstallation/revalidation and invalidates all tokens. [Build and reproduce artifacts](docs/BUILD.md). Not an independent security audit.
+Requirements: Linux amd64 with systemd, traditional sudo or sudo-rs, and a sudoers file that includes `/etc/sudoers.d`. There is no distribution or release check. Release testing covers Ubuntu 24.04/26.04, Debian 13 and Fedora 45. Sudo is treated as a maintained interface: sudo package updates and unrelated sudoers changes do not disable agent-sudo or existing grants. [Build and reproduce artifacts](docs/BUILD.md). Not an independent security audit.
 
 `agent-sudo revoke all` requests fresh sudo authorization and revokes every stored grant whose creator UID matches the calling account, across all recipients. It works even if you have no grant yourself and succeeds if there are no matching grants. Grants issued by other administrators remain valid, including those issued to you. Use it without a leading `sudo` to retain your own issuer identity; `sudo agent-sudo revoke all` selects root-issued grants. Creator identity uses the recorded numeric UID; revoke before reusing administrator UIDs. The existing `agent-sudo revoke --all` retains its separate recipient meaning: relinquish grants issued **to** your account. Already admitted commands can continue. Upgrading invalidates existing grants.
 

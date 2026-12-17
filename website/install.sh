@@ -10,12 +10,7 @@ agent_sudo_sha256=ccd4e4fa921defe6f0004206e3144b168f75a459db14f7d15e5e0a0f38a582
 agent_sudo_base=https://tools.simplehelp.io/agent-sudo
 fail() { printf 'agent-sudo installer: %s\n' "$*" >&2; exit 1; }
 if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then fail 'This release supports Linux amd64 only.'; fi
-[ -r /etc/os-release ] || fail 'Cannot identify this OS.'
-# OS metadata is supplied by the local operating system.
-# shellcheck disable=SC1091
-. /etc/os-release
-[ "${ID:-}" = ubuntu ] || fail 'This release supports Ubuntu only.'
-case ${VERSION_ID:-} in 24.04|26.04) ;; *) fail 'This release supports Ubuntu 24.04 and 26.04 only.';; esac
+[ -d /run/systemd/system ] || fail 'This release requires systemd.'
 for agent_sudo_command in curl sha256sum tar mktemp; do
     command -v "$agent_sudo_command" >/dev/null 2>&1 || fail "Missing dependency: $agent_sudo_command"
 done

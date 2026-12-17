@@ -6,6 +6,13 @@
 import base64,re,os,sys,json,subprocess,struct,time,pathlib,signal,threading,pty,select,pwd,hashlib,fcntl,concurrent.futures
 FRONT='/usr/local/bin/agent-sudo';HELP='/usr/local/libexec/agent-sudo-helper';STATE=pathlib.Path('/run/agent-sudo');CONTROL=pathlib.Path('/var/lib/agent-sudo');POLICY=pathlib.Path('/etc/sudoers.d/agent-sudo')
 RESULTS=[]
+def _admin_gid():
+ import grp
+ for name in ('sudo','wheel'):
+  try:return grp.getgrnam(name).gr_gid
+  except KeyError:pass
+ raise RuntimeError('no sudo or wheel group')
+ADMIN_GID=_admin_gid()
 def check(name,fn):
  start=time.monotonic()
  try:fn()
@@ -61,7 +68,7 @@ def reinstall(users=['agent','other','humanadmin'],success=True):
 def pty_call(args,inputs,who='humanadmin',env_updates=None):
  pid,fd=pty.fork()
  if pid==0:
-  a=pwd.getpwnam(who);os.setgroups([27] if who=='humanadmin' else []);os.setgid(a.pw_gid);os.setuid(a.pw_uid);os.environ['USER']=who;os.environ['HOME']=a.pw_dir;os.environ.update(env_updates or {});os.execv(FRONT,[FRONT]+args)
+  a=pwd.getpwnam(who);os.setgroups([ADMIN_GID] if who=='humanadmin' else []);os.setgid(a.pw_gid);os.setuid(a.pw_uid);os.environ['USER']=who;os.environ['HOME']=a.pw_dir;os.environ.update(env_updates or {});os.execv(FRONT,[FRONT]+args)
  buf=b'';index=0;end=time.monotonic()+20
  while time.monotonic()<end:
   if select.select([fd],[],[],.1)[0]:
@@ -163,11 +170,21 @@ def main():
   try:assert run(TOKEN).returncode!=0
   finally:path.write_bytes(b)
  check('independent-root-disabled-state-gate',enrollment)
- def policy_gate():
+ def admin_reason():
+  path=CONTROL/'config';b=path.read_bytes();x=json.loads(b);x['enabled']=False;path.write_text(json.dumps(x))
+  try:
+   r=subprocess.run([FRONT,'agent','10'],capture_output=True);assert r.returncode!=0 and not r.stdout
+   assert b'Administrative operation failed: installation disabled or invalid' in r.stderr
+  finally:path.write_bytes(b)
+ check('admin-failure-shows-helper-reason',admin_reason)
+ def policy_change():
+  # Sudo is a maintained interface: unrelated policy or package changes must not disable grants.
   f=pathlib.Path('/etc/sudoers.d/99-irrelevant-test');f.write_text('# changed policy\n');f.chmod(0o440)
-  try:assert run(TOKEN).returncode!=0
+  try:
+   assert run(TOKEN).returncode==0;t,i=grant();assert run(t).returncode==0
+   assert subprocess.run(['/usr/local/libexec/agent-sudo-helper','cleanup'],capture_output=True).returncode==0
   finally:f.unlink()
- check('policy-change-denies-before-token-read',policy_gate)
+ check('unrelated-sudo-policy-change-keeps-grants-working',policy_change)
  def revoke():
   t,i=grant();assert front(['revoke',i],'other').returncode!=0;assert run(t).returncode==0
   assert front(['revoke',i],'agent').returncode==0;assert run(t).returncode!=0;assert front(['revoke',i],'agent').returncode==0
@@ -217,7 +234,6 @@ def main():
  TOKEN,ID=grant()
  def rollback():
   before={p:p.read_bytes() for p in [pathlib.Path(FRONT),pathlib.Path(HELP),POLICY]}
-  # policy snapshot changes are deliberate admin revalidation; injected unsupported transport must rollback.
   # Force systemd enable failure after replacement, without application test hooks.
   subprocess.run(['systemctl','disable','--now','agent-sudo-cleanup.timer'],capture_output=True,check=True)
   blocker=pathlib.Path('/etc/systemd/system/timers.target.wants/agent-sudo-cleanup.timer');blocker.mkdir()

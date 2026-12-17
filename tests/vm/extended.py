@@ -63,23 +63,13 @@ def main():
   for data in [b'\x00'+struct.pack('>I',32769),b'\x03'+struct.pack('>I',0),b'\x02'+struct.pack('>I',1)+b'\x09',b'\x01'+struct.pack('>I',1)+b'x']:
    c=req('run',None);assert frame(c.stdout)==(b'R',b'');send(c,json.dumps({'v':1,'token':t,'argv':['/bin/cat']}).encode());assert frame(c.stdout)==(b'A',b'');c.stdin.write(data);c.stdin.flush();c.stdin.close();out=c.stdout.read();assert c.wait(timeout=5)!=0 and b'"kind":"error"' in out
  check('hostile-stream-frames-denied',malicious_stream)
- def admin_cached_removal():
-  # A test-only broad passwordless policy stands in for already-authenticated ordinary sudo access.
-  # Fresh actual PAM/cache tests are separate; helper denial must be independent of this policy.
-  f=pathlib.Path('/etc/sudoers.d/01-independent-admin');f.write_text('humanadmin ALL=(root) NOPASSWD: ALL\n');f.chmod(0o440);reinstall();key,id=grant('humanadmin');assert run(key,who='humanadmin').returncode==0
-  saved=POLICY.read_bytes();POLICY.unlink()
-  try:
-   # sudo can still launch helper under its independent policy, yet helper must deny.
-   c=subprocess.run(['/usr/bin/sudo','-n','--',HELP,'status'],input=b'',capture_output=True,**userargs('humanadmin'));assert c.returncode!=0 and c.stdout[:1]!=b'R';assert run(key,who='humanadmin').returncode!=0
-  finally:POLICY.write_bytes(saved);POLICY.chmod(0o440);f.unlink();reinstall()
- check('recipient-rule-removal-with-independent-sudo-access',admin_cached_removal)
  def real_cache_removal():
   # Same PTY/session establishes a real authentication cache, then removes enrollment via root coordinator.
   marker=pathlib.Path('/tmp/agent-sudo-cache-test-ready');go=pathlib.Path('/tmp/agent-sudo-cache-test-go');done=pathlib.Path('/tmp/agent-sudo-cache-test-done')
   for p in [marker,go,done]:p.unlink(missing_ok=True)
   pid,fd=pty.fork()
   if pid==0:
-   a=pwd.getpwnam('humanadmin');os.setgroups([27]);os.setgid(a.pw_gid);os.setuid(a.pw_uid)
+   a=pwd.getpwnam('humanadmin');os.setgroups([ADMIN_GID]);os.setgid(a.pw_gid);os.setuid(a.pw_uid)
    code='import subprocess,pathlib,time,sys; subprocess.run(["sudo","-v"],check=True);pathlib.Path("'+str(marker)+'").touch();\nwhile not pathlib.Path("'+str(go)+'").exists():time.sleep(.05)\na=subprocess.run(["sudo","-n","--","'+HELP+'","status"],input=b"",capture_output=True);b=subprocess.run(["sudo","-n","/usr/bin/true"]);sys.exit(0 if a.returncode!=0 and b.returncode==0 else 1)'
    os.execv('/usr/bin/python3',['python3','-c',code])
   saved=POLICY.read_bytes();buf=b'';end=time.monotonic()+15;sent=False;removed=False;status=None
@@ -122,12 +112,6 @@ def main():
  def concurrent_maintenance():
   key,id=grant();c=req('run',None);assert frame(c.stdout)==(b'R',b'');reinstall(['agent','humanadmin']);send(c,json.dumps({'v':1,'token':key,'argv':['/usr/bin/id']}).encode());assert frame(c.stdout)[0]==b'X';assert c.wait(timeout=5)!=0;assert run(key).returncode!=0;assert front(['status'],'other').returncode!=0;reinstall()
  check('upgrade-generation-invalidates-pending-admission',concurrent_maintenance)
- def rollback_policy():
-  before=POLICY.read_bytes();f=pathlib.Path('/etc/sudoers.d/99-record-tag');f.write_text('root ALL=(root) LOG_OUTPUT: /usr/local/libexec/agent-sudo-helper probe\n');f.chmod(0o440)
-  try:reinstall(success=False)
-  finally:f.unlink()
-  assert POLICY.read_bytes()==before
- check('unsupported-logging-tag-fails-install-unchanged',rollback_policy)
  def write_failure():
   before=set(STATE.glob('g-*'))
   with open('/dev/full','wb')as full:r=subprocess.run([FRONT,'grant','--user','agent','--minutes','60'],stdout=full,stderr=subprocess.PIPE,timeout=10)
@@ -184,12 +168,6 @@ def main():
    if k==b'X':assert json.loads(b)['kind']=='exit';break
   assert c.wait(timeout=5)==0 and data==b'z'*160000
  check('slow-consumer-after-child-exit-no-buffered-output-loss',slow_reader)
- def scoped_logging():
-  before=POLICY.read_bytes();f=pathlib.Path('/etc/sudoers.d/zz-recording-override');f.write_text('Defaults!'+HELP+' log_input, log_output\n');f.chmod(0o440)
-  try:reinstall(success=False)
-  finally:f.unlink()
-  assert POLICY.read_bytes()==before
- check('later-scoped-recording-override-fails-closed',scoped_logging)
  def input_error():
   key,id=grant();kr,kw=os.pipe();os.write(kw,(key+'\n').encode());os.close(kw);bad=os.open('/',os.O_RDONLY|os.O_DIRECTORY)
   try:
@@ -215,7 +193,7 @@ def main():
  def same_tty_fresh_auth():
   pid,fd=pty.fork()
   if pid==0:
-   a=pwd.getpwnam('humanadmin');os.setgroups([27]);os.setgid(a.pw_gid);os.setuid(a.pw_uid)
+   a=pwd.getpwnam('humanadmin');os.setgroups([ADMIN_GID]);os.setgid(a.pw_gid);os.setuid(a.pw_uid)
    code='import subprocess;\nfor _ in range(2):\n r=subprocess.run(["'+FRONT+'","grant","--user","agent","--minutes","60"],stdout=subprocess.PIPE);assert r.returncode==0;print("issued",flush=True)'
    os.execv('/usr/bin/python3',['python3','-c',code])
   buf=b'';sent=0;status=None;end=time.monotonic()+20
