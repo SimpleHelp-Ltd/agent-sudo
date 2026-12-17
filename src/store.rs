@@ -194,7 +194,41 @@ pub fn verifier(id: &str, secret: &str) -> String {
     h.push_str(secret);
     s::hash(h.as_bytes())
 }
+/// Alphabet for current tokens: Crockford base32 in lowercase (no i, l, o, u).
+const ALPHABET: &[u8; 32] = b"0123456789abcdefghjkmnpqrstvwxyz";
+/// Current tokens are 26 characters of 5 bits each: a 130-bit secret.
+pub const TOKEN_LEN: usize = 26;
+/// Grant ID derived from a current token. It is a public, one-way label, so a
+/// grant can be found from the token alone while the token stays short.
+fn derived_id(secret: &str) -> String {
+    let mut h = Zeroizing::new(String::from("agent-sudo grant id v3\0"));
+    h.push_str(secret);
+    s::hash(h.as_bytes())[..32].to_owned()
+}
+/// Normalize a current token: case-insensitive, with Crockford's look-alike
+/// aliases (o -> 0, i/l -> 1) so a retyped token still works.
+fn short_secret(t: &str) -> Option<Zeroizing<String>> {
+    if t.len() != TOKEN_LEN {
+        return None;
+    }
+    let mut out = Zeroizing::new(String::with_capacity(TOKEN_LEN));
+    for c in t.bytes() {
+        let c = match c.to_ascii_lowercase() {
+            b'o' => b'0',
+            b'i' | b'l' => b'1',
+            c => c,
+        };
+        if !ALPHABET.contains(&c) {
+            return None;
+        }
+        out.push(c as char);
+    }
+    Some(out)
+}
 pub fn token(t: &str) -> Result<(String, Zeroizing<String>)> {
+    if let Some(secret) = short_secret(t) {
+        return Ok((derived_id(&secret), secret));
+    }
     if let Some(encoded) = t.strip_prefix("v2.") {
         if encoded.len() != 64 {
             return fail("invalid token");
@@ -270,10 +304,14 @@ pub fn issue(
     if ids()?.len() >= 128 {
         return fail("grant limit reached; revoke or clean expired records");
     }
-    let mut bytes = Zeroizing::new([0u8; 48]);
+    // 256 is a multiple of 32, so masking each random byte is uniform.
+    let mut bytes = Zeroizing::new([0u8; TOKEN_LEN]);
     getrandom::fill(&mut *bytes).map_err(|_| "OS randomness failed")?;
-    let id = s::hex(&bytes[..16]);
-    let secret = Zeroizing::new(s::hex(&bytes[16..]));
+    let mut secret = Zeroizing::new(String::with_capacity(TOKEN_LEN));
+    for b in bytes.iter() {
+        secret.push(ALPHABET[(b & 31) as usize] as char);
+    }
+    let id = derived_id(&secret);
     let now = s::walltime();
     let g = Grant {
         v: 1,
@@ -309,9 +347,7 @@ pub fn issue(
         return Err(e);
     }
     s::audit_recipient("grant", actor.uid, Some(g.uid), &id, None);
-    let mut encoded = Zeroizing::new(String::from("v2."));
-    URL_SAFE_NO_PAD.encode_string(&bytes[..], &mut encoded);
-    Ok((g, encoded))
+    Ok((g, secret))
 }
 pub fn before_deadline(now: u64, deadline: u64) -> bool {
     now < deadline
@@ -474,6 +510,46 @@ mod tests {
         let (id, secret) = token(&format!("v2.{}", URL_SAFE_NO_PAD.encode(bytes))).unwrap();
         assert_eq!(id, "ff".repeat(16));
         assert_eq!(*secret, "ff".repeat(32));
+    }
+    #[test]
+    fn short_tokens() {
+        let t = "0123456789abcdefghjkmnpqrs";
+        assert_eq!(t.len(), TOKEN_LEN);
+        let (id, secret) = token(t).unwrap();
+        assert_eq!(*secret, t);
+        assert_eq!(id.len(), 32);
+        assert!(valid_id(&id).is_ok());
+        // Fixed vector: SHA-256("agent-sudo grant id v3\0" + token), first 16 bytes.
+        assert_eq!(id, "583d75ae6a5e230e3959d9a841f54fbc");
+        // Case-insensitive, with Crockford aliases; all map to the same grant.
+        for alias in [
+            "0123456789ABCDEFGHJKMNPQRS",
+            "o123456789abcdefghjkmnpqrs",
+            "0i23456789abcdefghjkmnpqrs",
+            "0L23456789abcdefghjkmnpqrs",
+        ] {
+            let (aid, asecret) = token(alias).unwrap();
+            assert_eq!(aid, id);
+            assert_eq!(*asecret, t);
+        }
+        let changed = token("0123456789abcdefghjkmnpqrt").unwrap();
+        assert_ne!(changed.0, id);
+        for invalid in [
+            &t[..25],
+            &format!("{t}0"),
+            &t.replace('s', "u"),
+            &t.replace('s', "-"),
+            &t.replace('s', "_"),
+            &t.replace('s', " "),
+            &format!("{}\n", &t[..25]),
+            &format!("{}é", &t[..24]),
+        ] {
+            assert!(token(invalid).is_err(), "{invalid:?}");
+        }
+        // Never the same grant ID as a v1/v2 token for the same bytes.
+        let (v1_id, _) = token(&format!("v1.{id}.{}", "0".repeat(64))).unwrap();
+        assert_eq!(v1_id, id);
+        assert_ne!(verifier(&id, &secret), verifier(&v1_id, &"0".repeat(64)));
     }
     #[test]
     fn exact_deadline() {

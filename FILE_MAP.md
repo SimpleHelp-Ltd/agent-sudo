@@ -6,7 +6,7 @@
 - `src/bin/agent-sudo-helper.rs`: Exact privileged operation dispatch, readiness gates, grant receipt and admissions.
 - `src/protocol.rs`: Bounded versioned requests/frames, deadlines and parser mutation tests.
 - `src/security.rs`: Safe root path traversal, ownership/link/ACL validation, identity, clocks, randomness and audits.
-- `src/store.rs`: Compact v2/legacy v1 token parsing, dynamic grant/state gates, stable lock, verifier records, expiration, revocation and resource bounds.
+- `src/store.rs`: 26-character base32 tokens with derived grant IDs, v2/legacy v1 token parsing, dynamic grant/state gates, stable lock, verifier records, expiration, revocation and resource bounds.
 - `src/execution.rs`: Root execution context, descriptor hygiene, nonblocking binary relay, signals and child reaping.
 - `src/maintenance.rs`: Policy sealing, sudo compatibility, machine-wide installation, rollback and removal.
 - `install.sh` / `uninstall.sh`: Offline root-authorized package entry points.

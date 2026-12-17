@@ -1,12 +1,12 @@
-# Validation — agent-sudo 1.0.5
+# Validation — agent-sudo 1.0.6
 
-Date: 2026-12-17. Release 1.0.5 stops treating sudo updates as a policy violation, removes the Ubuntu-only installation check, adds `agent-sudo update`, shows administrators the helper's actual failure reason, and updates serde/serde_json for RUSTSEC-2026-0649, -0650 and -0659. Grant tokens and the helper protocol are unchanged. Testing uses actual installed static binaries in disposable QEMU/KVM VMs, with no host filesystem mounts or development-host installation. This is implementer testing, not an independent audit.
+Date: 2026-12-17. Release 1.0.6 shortens grant tokens to 26 lowercase base32 characters (130-bit secret, grant ID derived from the token) and the terminal handoff line to `simple-help.com/agent-sudo TOKEN` (53 characters). v2 and v1 tokens remain accepted. Everything else is unchanged from 1.0.5, which stopped treating sudo updates as a policy violation, removed the Ubuntu-only installation check and added `agent-sudo update`. Testing uses actual installed static binaries in disposable QEMU/KVM VMs, with no host filesystem mounts or development-host installation. This is implementer testing, not an independent audit.
 
 ## Exact tested binaries
 
 ```
-agent-sudo        2ed1f0ef42015ce85502c69912cc41eb63a0748d3a12cdfda201e62ee6c41dfa
-agent-sudo-helper c0ca066916489807ba28b8459ca46a19780bc962009e42a805ec706704dccd7d
+agent-sudo        95b0ca6bd3c25fb46808b5a4b1b78e1167641dded727ea3aa12f0ad500c9c98e
+agent-sudo-helper a9f8e9a9f322acfa424c817877128254c3b3b159eff3dba89f09c67669bcdde4
 ```
 
 Both binaries reproduced byte-for-byte from a relocated source directory with an independent target directory, locked offline dependencies, Rust 1.97.1 and the x86_64-unknown-linux-musl target. Release packaging enforces these exact hashes. Archive hashes are recorded alongside the archives.
@@ -25,18 +25,20 @@ Both binaries reproduced byte-for-byte from a relocated source directory with an
 
 454 checks passed against the exact binaries above; stored results verify the installed binary hashes for every suite. The three upgrade-from-earlier-release checks run only on Ubuntu, because releases before 1.0.5 refuse to install elsewhere.
 
-Both Ubuntu VMs run the sudo security updates that disabled 1.0.4 installations (24.04 sudo `…24.04.4` → `.5`; 26.04 sudo-rs `0.2.13-0ubuntu1.2` → `.3`). Before the final run, 1.0.4 was reproduced failing after those updates with the misleading recipient message; 1.0.5 continued to issue grants and run commands after the update, after adding an unrelated sudoers file and after reinstalling sudo. A core check now asserts that grants keep working after a sudo policy change, and another that an administrator sees the helper's reason when an administrative operation fails. On Debian, commenting out the `/etc/sudoers.d` include made installation refuse with a message naming the cause and restore the previous working installation.
+The real SSH, reboot and removal suite (`tests/vm/reboot_ssh.py`) also passed 40/40 across the four VMs: token delivery over a new SSH session on descriptor 3 with no token in argv, environment, history, journal or files; a new session still needing the token; real reboots dropping grants; a preboot record restored after reboot still denied; tokens denied on another host; and uninstall serialization and preservation of unrelated sudo policy. It derives grant IDs from the new short tokens.
 
-Existing checks cover actual sudo authentication, strict helper parsing, binary streams and descriptor hygiene, identity/state gates, revocation and maintenance races, delivery failure, rollback, logging exemptions and blocked readers. Root-injected state/ACL/link faults and malformed requests are deliberate fixtures. Real elapsed-expiry, ACPI suspend and SSH/reboot suites from earlier releases were not rerun for 1.0.5; no new evidence for those suites is claimed.
+Token-format checks: the core suite admits a fresh 26-character token in lower and upper case, rejects it for another account and rejects malformed variants (extra or missing character, `u`, `-`, `_`, `v3.` and `see:` prefixes). Root then installs a grant record for a v2 token with the existing verifier; both its v2 and v1 spellings admit, another account is denied, malformed v2 variants are rejected, and revoking that ID stops both. The dynamic suite parses the real PTY grant output, asserts the single 53-character `simple-help.com/agent-sudo TOKEN` line and no `see:`, and asserts redirected output is exactly 26 characters plus a newline.
+
+The sudo packages are those that disabled 1.0.4 installations, as in the 1.0.5 run (24.04 sudo `…24.04.5`; 26.04 sudo-rs `0.2.13-0ubuntu1.3`). Existing checks cover actual sudo authentication, strict helper parsing, binary streams and descriptor hygiene, identity/state gates, revocation and maintenance races, delivery failure, rollback, logging exemptions and blocked readers. Root-injected state/ACL/link faults and malformed requests are deliberate fixtures. Real elapsed-expiry and ACPI suspend suites from earlier releases were not rerun; no new evidence for those suites is claimed.
 
 ## Native and build checks
 
-Nine Rust tests passed, including the fixed Base64url vector, v1/v2 verifier equivalence, malformed tokens, 20,000 deterministic protocol mutations and update version parsing. Formatting and clippy with warnings denied passed, and the crate builds with Rust 1.88 (the declared minimum); packaging uses Rust 1.97.1. `cargo audit` reported zero advisories for the locked dependencies on 2026-12-17 after updating serde 1.0.230 and serde_json 1.0.157. The existing musl libc time_t deprecation warning remains; the tested amd64 ABI is unchanged.
+Ten Rust tests passed, including a fixed SHA-256 vector for the derived grant ID, case and Crockford-alias normalization, malformed short tokens, the fixed Base64url vector, v1/v2 verifier equivalence, 20,000 deterministic protocol mutations and update version parsing. Formatting and clippy with warnings denied passed, and the crate builds with Rust 1.88 (the declared minimum); packaging uses Rust 1.97.1. `cargo audit` reported zero advisories for the locked dependencies on 2026-12-17. The existing musl libc time_t deprecation warning remains; the tested amd64 ABI is unchanged.
 
-`agent-sudo update` was exercised against the live 1.0.4 bootstrap (nothing to do) and against a stub curl for newer, same and older versions, an unreadable version line, a download failure, exit-status propagation and temporary-directory cleanup. A real update between two published releases can only be tested after a release newer than 1.0.5 exists.
+`agent-sudo update` was exercised against the live 1.0.4 bootstrap (nothing to do) and against a stub curl for newer, same and older versions, an unreadable version line, a download failure, exit-status propagation and temporary-directory cleanup. 1.0.6 is the first release that a published 1.0.5 can update to; that real update is recorded with the public delivery evidence.
 
 ## Public delivery
 
-Publish immutable package, matching allowlisted source, checksum and user-facing guides before changing the pinned HTTPS bootstrap. Public command tests are recorded separately after publication in docs/publication/1.0.5-*; this frozen report describes prepublication checks only. Earlier versioned assets remain unchanged. Installation and upgrades invalidate existing grants.
+Publish immutable package, matching allowlisted source, checksum and user-facing guides before changing the pinned HTTPS bootstrap. Public command tests are recorded separately after publication in docs/publication/1.0.6-*; this frozen report describes prepublication checks only. Earlier versioned assets remain unchanged. Installation and upgrades invalidate existing grants.
 
 Public source and package documentation exclude internal publication history and local working/debug logs. No private credentials, runtime tokens, VM keys/images or build directories are release inputs. No independent security audit, exhaustive power-cut recovery or support for other architectures is claimed. See OPERATOR.md and SECURITY_REVIEW.md for the trust boundary and recovery instructions.

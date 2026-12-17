@@ -336,11 +336,7 @@ fn call(op: &str, mut request: p::Request, key_fd: Option<i32>, json_result: boo
                         );
                         if stdout.is_terminal() {
                             eprintln!("Copy and paste this line to your agent:");
-                            writeln!(
-                                stdout,
-                                "see: https://simple-help.com/tools/agent-sudo | {}",
-                                *token
-                            )?;
+                            writeln!(stdout, "simple-help.com/agent-sudo {}", *token)?;
                         } else {
                             eprintln!("Give this token privately to the agent:");
                             writeln!(stdout, "{}", *token)?;

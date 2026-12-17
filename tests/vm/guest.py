@@ -23,7 +23,9 @@ def userargs(name):
  a=pwd.getpwnam(name)
  return dict(user=a.pw_uid,group=a.pw_gid,extra_groups=[],env={'PATH':'/usr/local/bin:/usr/bin:/bin','HOME':a.pw_dir,'USER':name,'LANG':'C.UTF-8'})
 def front(args,who='root',data=b'',**kw):return subprocess.run([FRONT]+args,input=data,capture_output=True,timeout=20,**userargs(who),**kw)
+SHORT=r'[0-9a-hjkmnp-tv-z]{26}'
 def token_id(t):
+ if re.fullmatch(SHORT,t):return hashlib.sha256(b'agent-sudo grant id v3\0'+t.encode()).hexdigest()[:32]
  if re.fullmatch(r'v2\.[A-Za-z0-9_-]{64}',t):return base64.urlsafe_b64decode(t[3:])[:16].hex()
  assert re.fullmatch(r'v1\.[a-f0-9]{32}\.[a-f0-9]{64}',t)
  return t.split('.')[1]
@@ -106,16 +108,24 @@ def main():
  check('root-context-env-groups-umask-core-fd-hygiene',context)
  for name,t in [('malformed','x'),('modified',TOKEN[:-1]+('a' if TOKEN[-1]!='a' else 'b')),('random','v1.'+'c'*32+'.'+'d'*64)]:check(name+'-token-denied',lambda t=t:assertok(run(t).returncode!=0))
  def compatibility():
-  t,i=grant();assert t.startswith('v2.') and len(t)==67
-  raw=base64.urlsafe_b64decode(t[3:]);assert len(raw)==48 and raw[:16].hex()==i
-  old='v1.'+i+'.'+raw[16:].hex()
-  assert run(old).returncode==0 and run(t).returncode==0
-  assert run(old,who='other').returncode!=0
-  for malformed in [t+'=',t[:-1],t.replace('v2.','v3.'),t[:3]+'+'+t[4:],t[:3]+'/'+t[4:]]:
+  t,i=grant();assert re.fullmatch(SHORT,t) and len(t)==26 and (STATE/('g-'+i)).exists()
+  assert run(t).returncode==0 and run(t.upper()).returncode==0
+  assert run(t,who='other').returncode!=0
+  for malformed in [t+'0',t[:-1],t[:-1]+'u',t[:-1]+'-',t[:-1]+'_','v3.'+t,'see: '+t]:
    assert run(malformed).returncode!=0
-  assert front(['revoke',i],'agent').returncode==0
-  assert run(t).returncode!=0 and run(old).returncode!=0
- check('v2-length-legacy-equivalence-malformed-and-shared-revocation',compatibility)
+  # Earlier releases issued v2/v1 tokens. Root installs a record for a v2
+  # token (same verifier as 1.0.5 grants) and both legacy spellings admit.
+  raw=os.urandom(48);lid=raw[:16].hex();secret=raw[16:].hex()
+  record=dict(json.loads((STATE/('g-'+i)).read_bytes()),id=lid,verifier=hashlib.sha256(('agent-sudo token verifier v1\0'+lid+'\0'+secret).encode()).hexdigest())
+  path=STATE/('g-'+lid);path.write_text(json.dumps(record));path.chmod(0o600)
+  v2='v2.'+base64.urlsafe_b64encode(raw).decode().rstrip('=');v1='v1.'+lid+'.'+secret
+  assert len(v2)==67 and token_id(v2)==lid
+  assert run(v2).returncode==0 and run(v1).returncode==0 and run(v2,who='other').returncode!=0
+  for malformed in [v2+'=',v2[:-1],v2.replace('v2.','v3.'),v2[:3]+'+'+v2[4:],v2[:3]+'/'+v2[4:]]:
+   assert run(malformed).returncode!=0
+  assert front(['revoke',lid],'agent').returncode==0 and run(v2).returncode!=0 and run(v1).returncode!=0
+  assert front(['revoke',i],'agent').returncode==0 and run(t).returncode!=0
+ check('short-token-case-legacy-v2-v1-admission-malformed-and-revocation',compatibility)
  check('wrong-uid-denied',lambda:assertok(run(TOKEN,who='other').returncode!=0))
  check('own-status-no-verifier-token',lambda:assertok(ID.encode() in front(['status'],'agent').stdout and TOKEN.encode() not in front(['status'],'agent').stdout and b'verifier' not in front(['status'],'agent').stdout))
  check('direct-nonroot-helper-denied',lambda:assertok(subprocess.run([HELP,'run'],capture_output=True,**userargs('agent')).returncode!=0))

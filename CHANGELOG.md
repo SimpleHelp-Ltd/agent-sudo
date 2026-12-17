@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6 — 2026-12-17
+
+- Shorter handoff line. Terminal grant output is now `simple-help.com/agent-sudo TOKEN`, 53 characters, so it fits on one line of a 59-column phone terminal (1.0.5 printed 115 characters: `see: https://simple-help.com/tools/agent-sudo | v2.…`). The `simple-help.com/agent-sudo` short URL redirects to the guide. Redirected stdout is still the token alone.
+- New 26-character tokens: lowercase Crockford base32 (`0-9a-z` without `i`, `l`, `o`, `u`; no `-` or `_` for terminals to break on), each character uniformly random, giving a 130-bit secret. Input is case-insensitive and accepts Crockford's `o`→`0`, `i`/`l`→`1` aliases. The token no longer carries the grant ID: the helper derives it as the first 16 bytes of SHA-256(`agent-sudo grant id v3\0` + token), so lookup stays direct. Verifier, grant record format, revocation by ID and audit logging are unchanged. v2 and legacy v1 tokens are still accepted.
+- Tests: new native known-answer test for the derived ID, aliases and malformed inputs (10 native tests). VM tests parse the new handoff line, assert its 53-character length and the absence of `see:`, check case-insensitive admission, and install a v2 grant record as root to prove v2 and v1 tokens still admit and revoke together. The SSH/reboot suite derives grant IDs from short tokens.
+
 ## 1.0.5 — 2026-12-17
 
 - Published six immutable downloads and updated the checksum-pinned bootstrap on tools.simplehelp.io under its previous hash; all public hashes verified. 76 actual public-install checks passed (19 each on Ubuntu 24.04/26.04, Debian 13, Fedora 45). Receipts and results in docs/publication/1.0.5-*.
