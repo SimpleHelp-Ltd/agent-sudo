@@ -164,3 +164,11 @@ Sanitized receipts (private network details redacted), installed and public
 VM results are under `docs/publication/1.0.5-*`. Existing release downloads
 and the legacy forwarding page remain unchanged. No development/production-host
 installation was performed.
+
+The simple-help.com guide, tools hub and temporary-sudo guide were updated
+for 1.0.5 (Linux amd64 with systemd; tested distributions; `agent-sudo
+update`; 1.0.5 downloads) through the SH Website staging review and published
+live as website commit `c7ab9dc`. The VMRelay guide moved to 0.2.54 in the
+same change. GitHub release `v1.0.5` carries the same six assets; their
+downloads match the tools-host hashes.
+
